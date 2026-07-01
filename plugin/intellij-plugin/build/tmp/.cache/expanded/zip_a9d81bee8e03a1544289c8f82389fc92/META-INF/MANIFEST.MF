@@ -1,0 +1,14 @@
+Manifest-Version: 1.0
+Created-By: Gradle 9.4.1
+Version: 0.1.0
+Build-JVM: 21.0.10 (JetBrains s.r.o. 21.0.10+-117844308-b1163.108)
+Build-OS: Mac OS X 26.5 aarch64
+Build-Plugin: IntelliJ Platform Gradle Plugin
+Build-Plugin-Version: 2.3.0
+Platform-Type: AI
+Platform-Version: AI-253.32098.37.2534.15336583
+Platform-Build: 253.32098.37.2534.15336583
+Kotlin-Available: true
+Kotlin-Stdlib-Bundled: true
+Kotlin-Version: 2.3.0
+

@@ -1,0 +1,23 @@
+<idea-plugin>
+    <id>com.cws.ksl.intellij</id>
+    <name>KSL Shader Inspector</name>
+    <vendor>cheerwizard</vendor>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>org.jetbrains.kotlin</depends>
+
+    <extensions defaultExtensionNs="org.jetbrains.kotlin">
+        <supportsKotlinPluginMode supportsK2="true" supportsK1="true"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <localInspection
+            language="kotlin"
+            displayName="KSL shader validation"
+            groupName="KSL"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="com.cws.ksl.inspection.ShaderInspection"
+        />
+    </extensions>
+</idea-plugin>

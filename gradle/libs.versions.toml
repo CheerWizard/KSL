@@ -1,0 +1,28 @@
+[versions]
+kotlin              = "2.0.21"
+agp                 = "8.5.0"
+kotlinPoet          = "1.18.1"
+autoService         = "1.1.1"
+
+[libraries]
+kotlin-stdlib           = { module = "org.jetbrains.kotlin:kotlin-stdlib",           version.ref = "kotlin" }
+kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
+
+# K2 compiler plugin API
+kotlin-compiler-plugin-api = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
+
+# Gradle plugin authoring
+kotlin-gradle-plugin-api = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin-api", version.ref = "kotlin" }
+kotlin-gradle-plugin     = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin",     version.ref = "kotlin" }
+
+# Code generation (useful for generating backend outputs at build time)
+kotlinPoet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinPoet" }
+
+# Auto-registers the compiler plugin service via META-INF
+autoService    = { module = "com.google.auto.service:auto-service",             version.ref = "autoService" }
+autoServiceKsp = { module = "com.google.auto.service:auto-service-annotations", version.ref = "autoService" }
+
+[plugins]
+kotlin-jvm       = { id = "org.jetbrains.kotlin.jvm",    version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+gradle-publish   = { id = "com.gradle.plugin-publish",   version = "1.2.1" }

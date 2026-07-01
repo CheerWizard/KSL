@@ -1,0 +1,103 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.cws.ksl",
+    "module": "gradle-plugin",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.3.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "gradle-plugin-0.1.0-SNAPSHOT.jar",
+          "url": "gradle-plugin-0.1.0-SNAPSHOT.jar",
+          "size": 5862,
+          "sha512": "14ee908619594ddf520368bb613196c41cfc3c5947d813f0c2b701580c5fea32ac5ea999cf39110226093b4270f1fd046f7b2888ade5705660b304286695a322",
+          "sha256": "77e3e58a68f1bae8ef8914c47557029ab0fcc5f6d187fd82beecf60eb4b367ab",
+          "sha1": "01bc8260627474bac12c5607d2568c3225a60bb0",
+          "md5": "f6d4af194c6af5067ad81172ad8ab98b"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-gradle-plugin-api",
+          "version": {
+            "requires": "2.3.0"
+          }
+        },
+        {
+          "group": "com.cws.ksl",
+          "module": "compiler-plugin",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "com.cws.ksl",
+          "module": "core",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.3.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "gradle-plugin-0.1.0-SNAPSHOT.jar",
+          "url": "gradle-plugin-0.1.0-SNAPSHOT.jar",
+          "size": 5862,
+          "sha512": "14ee908619594ddf520368bb613196c41cfc3c5947d813f0c2b701580c5fea32ac5ea999cf39110226093b4270f1fd046f7b2888ade5705660b304286695a322",
+          "sha256": "77e3e58a68f1bae8ef8914c47557029ab0fcc5f6d187fd82beecf60eb4b367ab",
+          "sha1": "01bc8260627474bac12c5607d2568c3225a60bb0",
+          "md5": "f6d4af194c6af5067ad81172ad8ab98b"
+        }
+      ]
+    }
+  ]
+}

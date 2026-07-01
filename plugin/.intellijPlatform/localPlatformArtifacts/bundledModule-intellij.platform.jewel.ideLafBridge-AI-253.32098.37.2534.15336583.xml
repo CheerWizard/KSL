@@ -1,0 +1,14 @@
+<ivy-module version="2.0">
+  <info organisation="bundledModule" module="intellij.platform.jewel.ideLafBridge" revision="AI-253.32098.37.2534.15336583"/>
+  <configurations>
+    <conf name="default" visibility="public"/>
+  </configurations>
+  <publications>
+    <artifact name="intellij.platform.jewel.ideLafBridge" ext="jar" conf="default" url="lib/modules"/>
+  </publications>
+  <dependencies>
+    <dependency org="bundledModule" name="intellij.libraries.skiko" rev="AI-253.32098.37.2534.15336583"/>
+    <dependency org="bundledModule" name="intellij.platform.jewel.foundation" rev="AI-253.32098.37.2534.15336583"/>
+    <dependency org="bundledModule" name="intellij.platform.jewel.ui" rev="AI-253.32098.37.2534.15336583"/>
+  </dependencies>
+</ivy-module>

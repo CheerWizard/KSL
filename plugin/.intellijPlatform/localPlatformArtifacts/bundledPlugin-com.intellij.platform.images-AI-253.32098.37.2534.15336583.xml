@@ -1,0 +1,14 @@
+<ivy-module version="2.0">
+  <info organisation="bundledPlugin" module="com.intellij.platform.images" revision="AI-253.32098.37.2534.15336583"/>
+  <configurations>
+    <conf name="default" visibility="public"/>
+  </configurations>
+  <publications>
+    <artifact name="platform-images" ext="jar" conf="default" url="plugins/platform-images/lib"/>
+  </publications>
+  <dependencies>
+    <dependency org="bundledPlugin" name="com.intellij.copyright" rev="AI-253.32098.37.2534.15336583"/>
+    <dependency org="bundledModule" name="intellij.platform.debugger.impl.frontend" rev="AI-253.32098.37.2534.15336583"/>
+    <dependency org="bundledPlugin" name="com.intellij.platform.images" rev="AI-253.32098.37.2534.15336583"/>
+  </dependencies>
+</ivy-module>

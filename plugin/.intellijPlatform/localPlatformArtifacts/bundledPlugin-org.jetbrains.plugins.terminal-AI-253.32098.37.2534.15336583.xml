@@ -1,0 +1,18 @@
+<ivy-module version="2.0">
+  <info organisation="bundledPlugin" module="org.jetbrains.plugins.terminal" revision="AI-253.32098.37.2534.15336583"/>
+  <configurations>
+    <conf name="default" visibility="public"/>
+  </configurations>
+  <publications>
+    <artifact name="terminal" ext="jar" conf="default" url="plugins/terminal/lib"/>
+    <artifact name="completion-ranking-sh" ext="jar" conf="default" url="plugins/terminal/lib"/>
+    <artifact name="terminal-completion-db-with-extensions" ext="jar" conf="default" url="plugins/terminal/lib"/>
+    <artifact name="terminal-completion-spec" ext="jar" conf="default" url="plugins/terminal/lib"/>
+  </publications>
+  <dependencies>
+    <dependency org="bundledModule" name="intellij.platform.backend" rev="AI-253.32098.37.2534.15336583"/>
+    <dependency org="bundledModule" name="intellij.platform.kernel.backend" rev="AI-253.32098.37.2534.15336583"/>
+    <dependency org="bundledModule" name="intellij.platform.frontend" rev="AI-253.32098.37.2534.15336583"/>
+    <dependency org="bundledModule" name="intellij.platform.inline.completion" rev="AI-253.32098.37.2534.15336583"/>
+  </dependencies>
+</ivy-module>
