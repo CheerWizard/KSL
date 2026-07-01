@@ -1,5 +1,13 @@
 *.iml
 .gradle
+.idea
+plugin/.idea
+plugin/.kotlin
+plugin/.intellijPlatform
+plugin/build
+sample/.idea
+sample/.kotlin
+sample/build
 /local.properties
 /.idea/caches
 /.idea/libraries
