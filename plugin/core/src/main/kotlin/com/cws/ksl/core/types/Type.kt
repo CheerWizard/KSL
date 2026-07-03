@@ -5,6 +5,9 @@ import com.cws.ksl.core.scopes.Scope
 import com.cws.ksl.core.translation.Translator
 import com.cws.std.math.matrices.*
 import com.cws.std.math.vectors.*
+import org.lwjgl.util.shaderc.Shaderc.shaderc_compute_shader
+import org.lwjgl.util.shaderc.Shaderc.shaderc_fragment_shader
+import org.lwjgl.util.shaderc.Shaderc.shaderc_vertex_shader
 
 val supportedTypes = setOf(
     // Primitives
@@ -42,8 +45,11 @@ val supportedTypes = setOf(
     fqn(Texture2DMultisample::class),
 )
 
-enum class ShaderType {
-    Vertex, Fragment, Compute, Helper;
+enum class ShaderType(val value: Int) {
+    Vertex(shaderc_vertex_shader),
+    Fragment(shaderc_fragment_shader),
+    Compute(shaderc_compute_shader),
+    Helper(0);
 }
 
 sealed interface Type {
@@ -141,23 +147,28 @@ sealed interface Type {
         val struct: Struct,
         val group: kotlin.Int,
         val binding: kotlin.Int,
-        val access: com.cws.ksl.StorageBuffer.Access,
+        val readOnly: kotlin.Boolean,
     ) : Type {
         context(scope: Scope, translator: Translator)
         override val expr: String get() = struct.expr
     }
 
+    interface Resource : Type {
+        val group: kotlin.Int
+        val binding: kotlin.Int
+    }
+
     // Textures
-    data class Texture1(val type: Type) : Type
-    data class Texture2(val type: Type) : Type
-    data class Texture3(val type: Type) : Type
-    data class Texture2Array(val type: Type) : Type
-    data class TextureCube(val type: Type) : Type
-    data class TextureCubeArray(val type: Type) : Type
-    data class TextureMultisample(val type: Type) : Type
+    data class Texture1(val type: Type, override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
+    data class Texture2(val type: Type, override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
+    data class Texture3(val type: Type, override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
+    data class Texture2Array(val type: Type, override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
+    data class TextureCube(val type: Type, override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
+    data class TextureCubeArray(val type: Type, override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
+    data class TextureMultisample(val type: Type, override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
 
     // Samplers
-    data object Sampler : Type
-    data object SamplerShadow : Type
+    data class Sampler(override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
+    data class SamplerShadow(override val group: kotlin.Int, override val binding: kotlin.Int) : Resource
 
 }

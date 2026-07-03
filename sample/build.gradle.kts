@@ -15,6 +15,9 @@ dependencies {
 
 ksl {
     outputDir = "build/generated/shaders"
-    targets = listOf("glsl", "wgsl", "msl")
     logLevel = KslLogLevel.WARNING
+    glsl = true
+    spirv = true
+    wgsl = true
+    msl = true
 }

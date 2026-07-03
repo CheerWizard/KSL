@@ -39,19 +39,28 @@ class SimpleVertexShader : VertexShader<VertexInput, VertexOutput>() {
     val camera = CameraUniforms(Mat4(), Mat4())
 
     override fun main(input: VertexInput): VertexOutput {
-        val position = camera.projMatrix * camera.viewMatrix * input.position
+        position = camera.projMatrix * camera.viewMatrix * input.position
+        val a = 1f.toInt()
+        val b = 2f.toInt()
+        val flags = a and b
+        val mask  = a or b
+        val inv   = a xor b
+        val shift = a shl 2
         return VertexOutput(uv = input.uv)
     }
 }
 
 @Shader
+class SimpleData
+
+@Shader
 class SimpleFragmentShader : FragmentShader<VertexOutput, FragmentOutput>() {
 
-    val sampler = Sampler()
-    val albedo  = Texture2D()
+    val sam = Sampler()
 
     override fun main(input: VertexOutput): FragmentOutput {
-        val color = sampler.sample(albedo, input.uv)
-        return FragmentOutput(color = color)
+        val data = SimpleData()
+        return FragmentOutput(Float4(1f, 1f, 1f, 1f))
     }
+
 }

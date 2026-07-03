@@ -3,25 +3,25 @@
   <groupId>com.cws.ksl</groupId>
   <artifactId>compiler-plugin</artifactId>
   <versioning>
-    <lastUpdated>20260701225529</lastUpdated>
+    <lastUpdated>20260703094055</lastUpdated>
     <snapshot>
       <localCopy>true</localCopy>
     </snapshot>
     <snapshotVersions>
       <snapshotVersion>
-        <extension>pom</extension>
-        <value>0.1.0-SNAPSHOT</value>
-        <updated>20260701225529</updated>
-      </snapshotVersion>
-      <snapshotVersion>
         <extension>module</extension>
         <value>0.1.0-SNAPSHOT</value>
-        <updated>20260701225529</updated>
+        <updated>20260703094055</updated>
+      </snapshotVersion>
+      <snapshotVersion>
+        <extension>pom</extension>
+        <value>0.1.0-SNAPSHOT</value>
+        <updated>20260703094055</updated>
       </snapshotVersion>
       <snapshotVersion>
         <extension>jar</extension>
         <value>0.1.0-SNAPSHOT</value>
-        <updated>20260701225529</updated>
+        <updated>20260703094055</updated>
       </snapshotVersion>
     </snapshotVersions>
   </versioning>

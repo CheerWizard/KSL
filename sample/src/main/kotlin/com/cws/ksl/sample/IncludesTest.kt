@@ -12,12 +12,11 @@ class MathUtils {
 
     fun saturate(value: Float): Float = clamp(0f, 1f, value)
 
-    fun luminance(color: Float3): Float =
-        dot(color, Float3(0.2126f, 0.7152f, 0.0722f))
+    fun luminance(color: Float3): Float = dot(color, Float3(0.2126f, 0.7152f, 0.0722f))
 
-    fun toLinear(color: Float3): Float3 = pow(color, 2.2f)
+    fun toLinear(color: Float3): Float3 = pow(color, Float3(2.2f))
 
-    fun toGamma(color: Float3): Float3  = pow(color, 1f / 2.2f)
+    fun toGamma(color: Float3): Float3  = pow(color, Float3(1f / 2.2f))
 }
 
 @Shader
@@ -122,14 +121,14 @@ class IncludeTestFragmentShader : FragmentShader<IncludeTestVertexOutput, Includ
     }
 }
 
-@StorageBuffer(group = 3, access = StorageBuffer.Access.ReadWrite)
+@StorageBuffer(group = 3, readOnly = false)
 data class ParticleBuffer(
     var position: Float4 = Float4(),
     var velocity: Float4 = Float4(),
     var color:    Float4 = Float4(),
 )
 
-@StorageBuffer(group = 4, access = StorageBuffer.Access.Read)
+@StorageBuffer(group = 4, readOnly = true)
 data class MeshBuffer(
     val vertex: Float4 = Float4(),
     val normal: Float3 = Float3(),
@@ -151,12 +150,12 @@ class IncludeTestComputeShader : ComputeShader() {
         val id = globalInvocationId.x
 
         // Read mesh data from read-only storage buffer
-        val vertex  = meshes.vertex
+        val pos     = meshes.vertex
         val normal  = meshes.normal
         val uv      = meshes.uv
 
         // Transform vertex position using camera uniforms
-        val worldPos    = camera.viewMatrix * vertex
+        val worldPos    = camera.viewMatrix * pos
         val worldNormal = normalize(Float3(worldPos.x, worldPos.y, worldPos.z))
 
         // Compute lighting using utility shaders

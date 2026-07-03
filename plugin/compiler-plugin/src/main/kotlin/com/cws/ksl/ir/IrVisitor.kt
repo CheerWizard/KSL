@@ -3,32 +3,30 @@ package com.cws.ksl.ir
 import com.cws.ksl.ComputeShader
 import com.cws.ksl.FragmentShader
 import com.cws.ksl.Location
-import com.cws.ksl.Sampler
-import com.cws.ksl.UniformBuffer
 import com.cws.ksl.VertexShader
+import com.cws.ksl.core.KslConfigs
 import com.cws.ksl.core.KslLogger
 import com.cws.ksl.core.KslSourceLocation
 import com.cws.ksl.core.KslValidator
 import com.cws.ksl.core.ShaderCompileException
-import com.cws.ksl.core.scopes.ComputeMainScope
-import com.cws.ksl.core.types.Builtin
 import com.cws.ksl.core.scopes.ComputeScope
-import com.cws.ksl.core.scopes.FragmentMainScope
 import com.cws.ksl.core.scopes.FragmentScope
 import com.cws.ksl.core.scopes.FunctionScope
 import com.cws.ksl.core.scopes.LoopScope
-import com.cws.ksl.core.scopes.Scope
+import com.cws.ksl.core.scopes.ShaderScope
 import com.cws.ksl.core.scopes.StatementScope
 import com.cws.ksl.core.scopes.SwitchScope
-import com.cws.ksl.core.scopes.VertexMainScope
 import com.cws.ksl.core.scopes.VertexScope
+import com.cws.ksl.core.spirv.SpirvCompiler
 import com.cws.ksl.core.translation.GLSLTranslator
 import com.cws.ksl.core.translation.MSLTranslator
 import com.cws.ksl.core.translation.ShaderLanguage
 import com.cws.ksl.core.translation.Translator
 import com.cws.ksl.core.translation.WGSLTranslator
+import com.cws.ksl.core.types.Builtin
 import com.cws.ksl.core.types.ShaderType
 import com.cws.ksl.core.types.Type
+import com.cws.ksl.plugin.KslCompilerConfigs
 import org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi
 import org.jetbrains.kotlin.backend.jvm.ir.constantValue
 import org.jetbrains.kotlin.ir.IrElement
@@ -43,11 +41,11 @@ import org.jetbrains.kotlin.ir.util.*
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 
-enum class ShaderStage(val typeName: String?, val functionScope: Scope) {
-    Vertex(VertexShader::class.simpleName, VertexMainScope()),
-    Fragment(FragmentShader::class.simpleName, FragmentMainScope()),
-    Compute(ComputeShader::class.simpleName, ComputeMainScope()),
-    Helper(null, FunctionScope());
+enum class ShaderStage(val typeName: String?) {
+    Vertex(VertexShader::class.simpleName),
+    Fragment(FragmentShader::class.simpleName),
+    Compute(ComputeShader::class.simpleName),
+    Helper(null);
 
     companion object {
 
@@ -60,24 +58,53 @@ enum class ShaderStage(val typeName: String?, val functionScope: Scope) {
 
 data class Expr(val str: String, val type: Type)
 
-class IrVisitor : IrVisitorVoid() {
+class IrVisitor(
+    private val configs: KslConfigs,
+) : IrVisitorVoid() {
 
     val glslOutputs = mutableMapOf<String, String>()
+    val spirvOutputs = mutableMapOf<String, ByteArray>()
     val wgslOutputs = mutableMapOf<String, String>()
     val mslOutputs  = mutableMapOf<String, String>()
 
-    private val validator = KslValidator()
+    private val validator = KslValidator(configs)
     private val typeMapper = IrTypeMapper()
+    private val spirvCompiler = SpirvCompiler()
+
     private val emittedClasses = mutableSetOf<String>()
     private val inputParamTypes = mutableMapOf<IrValueSymbol, Type>()
 
     private var currentFileEntry: IrFileEntry? = null
     private var currentElement: IrElement? = null
 
-    private val translators = listOf(
-        ShaderLanguage.GLSL to GLSLTranslator(),
-        ShaderLanguage.WGSL to WGSLTranslator(),
-        ShaderLanguage.MSL  to MSLTranslator(),
+    // emitted IR fields for shader
+    private val uniformBuffers = mutableListOf<IrField>()
+    private val storageBuffers = mutableListOf<IrField>()
+    private val sampler = mutableListOf<IrField>()
+    private val samplerShadow = mutableListOf<IrField>()
+    private val texture1 = mutableListOf<IrField>()
+    private val texture2 = mutableListOf<IrField>()
+    private val texture3 = mutableListOf<IrField>()
+    private val texture2Array = mutableListOf<IrField>()
+    private val textureCube = mutableListOf<IrField>()
+    private val textureCubeArray = mutableListOf<IrField>()
+    private val textureMultisample = mutableListOf<IrField>()
+
+    private val translators = configs.languages.associateWith {
+        when (it) {
+            ShaderLanguage.GLSL -> GLSLTranslator()
+            ShaderLanguage.WGSL -> WGSLTranslator()
+            ShaderLanguage.MSL -> MSLTranslator()
+        }
+    }
+
+    private val kotlinCastMap = mapOf(
+        "toFloat"  to Type.Float,
+        "toInt"    to Type.Int,
+        "toUInt"   to Type.UInt,
+        "toDouble" to Type.Float,
+        "toLong"   to Type.Int,
+        "toULong"  to Type.UInt,
     )
 
     override fun visitFile(declaration: IrFile) {
@@ -135,11 +162,60 @@ class IrVisitor : IrVisitorVoid() {
             val name = declaration.name.asString()
 
             when (language) {
-                ShaderLanguage.GLSL -> glslOutputs[name] = source
+                ShaderLanguage.GLSL -> {
+                    glslOutputs[name] = source
+                    if (configs.spirv) {
+                        spirvCompiler.compile(
+                            shaderType = stage.toShaderType(),
+                            shaderName = name,
+                            entryPoint = "main",
+                            source = source,
+                        )?.let { spirvBytes ->
+                            spirvOutputs[name] = spirvBytes
+                        }
+                    }
+                }
                 ShaderLanguage.WGSL -> wgslOutputs[name] = source
                 ShaderLanguage.MSL  -> mslOutputs[name]  = source
             }
         }
+    }
+
+    private fun emitResourceField(
+        owner: IrClass,
+        field: IrField,
+    ) {
+        when {
+            owner.hasAnnotation(typeMapper.uniformBuffer) -> uniformBuffers.add(field)
+            owner.hasAnnotation(typeMapper.storageBuffer) -> storageBuffers.add(field)
+        }
+
+        when (owner.defaultType.toType()) {
+            is Type.Sampler -> sampler.add(field)
+            is Type.SamplerShadow -> samplerShadow.add(field)
+            is Type.Texture1 -> texture1.add(field)
+            is Type.Texture2 -> texture2.add(field)
+            is Type.Texture3 -> texture3.add(field)
+            is Type.Texture2Array -> texture2Array.add(field)
+            is Type.TextureCube -> textureCube.add(field)
+            is Type.TextureCubeArray -> textureCubeArray.add(field)
+            is Type.TextureMultisample -> textureMultisample.add(field)
+            else -> {}
+        }
+    }
+
+    private fun clearResourceFields() {
+        uniformBuffers.clear()
+        storageBuffers.clear()
+        sampler.clear()
+        samplerShadow.clear()
+        texture1.clear()
+        texture2.clear()
+        texture3.clear()
+        texture2Array.clear()
+        textureCube.clear()
+        textureCubeArray.clear()
+        textureMultisample.clear()
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
@@ -153,20 +229,9 @@ class IrVisitor : IrVisitorVoid() {
 
         val functions = mutableListOf<IrSimpleFunction>()
         val shaders = mutableListOf<IrField>()
-        val uniformBuffers = mutableListOf<IrField>()
-        val storageBuffers = mutableListOf<IrField>()
 
         declaration.declarations
             .forEach { decl ->
-                println("KSL [${declaration.name}] decl: ${decl::class.simpleName} / ${
-                    when (decl) {
-                        is IrSimpleFunction -> decl.name.asString()
-                        is IrField          -> "${decl.name}: ${decl.type.classOrNull?.owner?.name}"
-                        is IrProperty       -> "${decl.name}: backingField=${decl.backingField?.type?.classOrNull?.owner?.name}"
-                        else                -> decl.toString()
-                    }
-                }")
-
                 when (decl) {
                     is IrSimpleFunction -> {
                         if (!decl.isFakeOverride && decl.body != null) {
@@ -174,21 +239,24 @@ class IrVisitor : IrVisitorVoid() {
                         }
                     }
                     is IrField -> {
-                        val owner = decl.type.classOrNull?.owner
-                        when {
-                            owner?.hasAnnotation(typeMapper.shader) == true -> shaders.add(decl)
-                            owner?.hasAnnotation(typeMapper.uniformBuffer) == true -> uniformBuffers.add(decl)
-                            owner?.hasAnnotation(typeMapper.storageBuffer) == true -> storageBuffers.add(decl)
+                        decl.type.classOrNull?.owner?.let { owner ->
+                            if (owner.hasAnnotation(typeMapper.shader)) {
+                                shaders.add(decl)
+                            } else {
+                                emitResourceField(owner, decl)
+                            }
                         }
                     }
                     // K2 may store val properties as IrProperty with a backing IrField
                     is IrProperty -> {
-                        val backingField = decl.backingField ?: return@forEach
-                        val owner = backingField.type.classOrNull?.owner
-                        when {
-                            owner?.hasAnnotation(typeMapper.shader) == true -> shaders.add(backingField)
-                            owner?.hasAnnotation(typeMapper.uniformBuffer) == true -> uniformBuffers.add(backingField)
-                            owner?.hasAnnotation(typeMapper.storageBuffer) == true -> storageBuffers.add(backingField)
+                        decl.backingField?.let { field ->
+                            field.type.classOrNull?.owner?.let { owner ->
+                                if (owner.hasAnnotation(typeMapper.shader)) {
+                                    shaders.add(field)
+                                } else {
+                                    emitResourceField(owner, field)
+                                }
+                            }
                         }
                     }
                 }
@@ -216,22 +284,95 @@ class IrVisitor : IrVisitorVoid() {
         }
 
         return buildString {
+            // Header
+            appendLine(
+                validator.withScope<ShaderScope> {
+                    translator.header(stage.toShaderType(), declaration.name.asString())
+                }
+            )
+
             // I/O structs
             inputDecl?.let  { appendLine(it) }
             outputDecl?.let { appendLine(it) }
-            if (inputDecl != null || outputDecl != null) appendLine()
 
             // Uniform Buffer
-            uniformBuffers.forEach { uniformBuffer ->
-                appendLine(emitUniformBuffer(uniformBuffer.type.classOrNull!!.owner, uniformBuffer.name.asString(), translator))
+            uniformBuffers.forEach { field ->
+                appendLine(emitResource<Type.UniformBuffer>(field.type.classOrNull!!.owner) {
+                    translator.uniformBuffer(field.name.asString(), it)
+                })
             }
-            if (uniformBuffers.isNotEmpty()) appendLine()
 
             // Storage Buffer
-            storageBuffers.forEach { storageBuffer ->
-                appendLine(emitStorageBuffer(storageBuffer.type.classOrNull!!.owner, storageBuffer.name.asString(), translator))
+            storageBuffers.forEach { field ->
+                appendLine(emitResource<Type.StorageBuffer>(field.type.classOrNull!!.owner) {
+                    translator.storageBuffer(field.name.asString(), it)
+                })
             }
-            if (storageBuffers.isNotEmpty()) appendLine()
+
+            // Sampler
+            sampler.forEach { field ->
+                appendLine(emitResource<Type.Sampler>(field) {
+                    translator.samplerDeclare(field.name.asString(), it)
+                })
+            }
+
+            // Sampler Shadow
+            samplerShadow.forEach { field ->
+                appendLine(emitResource<Type.SamplerShadow>(field) {
+                    translator.samplerDeclare(field.name.asString(), it)
+                })
+            }
+
+            // Texture1
+            texture1.forEach { field ->
+                appendLine(emitResource<Type.Texture1>(field) {
+                    translator.textureDeclare(field.name.asString(), it)
+                })
+            }
+
+            // Texture2
+            texture2.forEach { field ->
+                appendLine(emitResource<Type.Texture2>(field) {
+                    translator.textureDeclare(field.name.asString(), it)
+                })
+            }
+
+            // Texture3
+            texture3.forEach { field ->
+                appendLine(emitResource<Type.Texture3>(field) {
+                    translator.textureDeclare(field.name.asString(), it)
+                })
+            }
+
+            // Texture2Array
+            texture2Array.forEach { field ->
+                appendLine(emitResource<Type.Texture2Array>(field) {
+                    translator.textureDeclare(field.name.asString(), it)
+                })
+            }
+
+            // TextureCube
+            textureCube.forEach { field ->
+                appendLine(emitResource<Type.TextureCube>(field) {
+                    translator.textureDeclare(field.name.asString(), it)
+                })
+            }
+
+            // TextureCubeArray
+            textureCubeArray.forEach { field ->
+                appendLine(emitResource<Type.TextureCubeArray>(field) {
+                    translator.textureDeclare(field.name.asString(), it)
+                })
+            }
+
+            // TextureMultisample
+            textureMultisample.forEach { field ->
+                appendLine(emitResource<Type.TextureMultisample>(field) {
+                    translator.textureDeclare(field.name.asString(), it)
+                })
+            }
+
+            clearResourceFields()
 
             // Shader includes
             shaders.forEach { field ->
@@ -246,26 +387,24 @@ class IrVisitor : IrVisitorVoid() {
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
-    private fun emitUniformBuffer(
+    private inline fun <reified T : Type> emitResource(
         declaration: IrClass,
-        name: String,
-        translator: Translator,
+        block: ShaderScope.(T) -> String,
     ): String {
         return validator.withCurrentShader {
             val type = typeMapper.map(declaration.defaultType)
-            if (type is Type.UniformBuffer) translator.uniformBuffer(name, type) else ""
+            if (type is T) block(type) else ""
         }
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
-    private fun emitStorageBuffer(
-        declaration: IrClass,
-        name: String,
-        translator: Translator,
+    private inline fun <reified T : Type> emitResource(
+        field: IrField,
+        block: ShaderScope.(T) -> String,
     ): String {
         return validator.withCurrentShader {
-            val type = typeMapper.map(declaration.defaultType)
-            if (type is Type.StorageBuffer) translator.storageBuffer(name, type) else ""
+            val type = typeMapper.map(field)
+            if (type is T) block(type) else ""
         }
     }
 
@@ -305,7 +444,7 @@ class IrVisitor : IrVisitorVoid() {
             }
         }
 
-        val body = validator.withNewScope(stage.functionScope) {
+        val body = validator.withNewScope(FunctionScope()) {
             fn.body!!.statements.joinToString("\n") { "    " + emitStatement(it, translator) }
         }
 
@@ -336,7 +475,7 @@ class IrVisitor : IrVisitorVoid() {
             }
         }
 
-        val body = validator.withNewScope(ShaderStage.Helper.functionScope) {
+        val body = validator.withNewScope(FunctionScope()) {
             fn.body!!.statements.joinToString("\n") { "    " + emitStatement(it, translator) }
         }
 
@@ -508,7 +647,18 @@ class IrVisitor : IrVisitorVoid() {
         is IrGetField -> {
             val fqn = expr.symbol.owner.fqNameWhenAvailable?.asString() ?: ""
 
-            val builtin = Builtin.fromFqn(fqn)
+            // Walk to root declaring class to get canonical FQN
+            val rootFqn = expr.symbol.owner.correspondingPropertySymbol
+                ?.owner?.let { prop ->
+                    var current = prop
+                    while (current.overriddenSymbols.isNotEmpty()) {
+                        current = current.overriddenSymbols.first().owner
+                    }
+                    current.parentClassOrNull?.fqNameWhenAvailable?.asString()
+                        ?.let { "$it.${current.name.asString()}" }
+                } ?: fqn
+
+            val builtin = Builtin.fromFqn(rootFqn)
             if (builtin != null) {
                 validateBuiltinAccess(builtin)
                 return Expr(validator.withCurrentScope { translator.builtin(builtin) }, expr.type.toType())
@@ -565,6 +715,16 @@ class IrVisitor : IrVisitorVoid() {
         val args     = (0 until expr.valueArgumentsCount)
             .mapNotNull { expr.getValueArgument(it)?.let { a -> emitExpr(a, translator) } }
 
+        // type casting
+        val castType = kotlinCastMap[fnName]
+        if (castType != null && receiver != null) {
+            val recv = emitExpr(receiver, translator)
+            val result = validator.withCurrentFunction {
+                translator.construct(castType, recv.str)
+            }
+            return Expr(result, castType)
+        }
+
         // property setter
         if (fnName.startsWith("<set-")) {
             val propName = fnName.removePrefix("<set-").removeSuffix(">")
@@ -588,9 +748,6 @@ class IrVisitor : IrVisitorVoid() {
                 ?: ""
 
             val builtinFqn = "$declaringFqn.$propName"
-            println("KSL set-property builtinFqn=$builtinFqn")
-            println("KSL Builtin.Position.fqn = '${Builtin.Position.propertyName}'")
-            println("KSL builtinFqn           = '$builtinFqn'")
             val builtin = Builtin.fromFqn(builtinFqn)
             if (builtin != null) {
                 validateBuiltinAccess(builtin)
@@ -621,8 +778,34 @@ class IrVisitor : IrVisitorVoid() {
         // IR can give a getter with brackets syntax, which needs to be replaced with just property name
         if (expr.origin == IrStatementOrigin.GET_PROPERTY) {
             val propName = fnName.removePrefix("<get-").removeSuffix(">")
-            val recv = receiver?.let { emitExpr(it, translator) }
+            val recv     = receiver?.let { emitExpr(it, translator) }
             val propType = expr.type.toTypeOrNull() ?: Type.Void
+
+            // Check if this is a builtin property access - walk overrides to root declaring class
+            if (recv == null || recv.str.isEmpty()) {
+                val rootFqn = expr.symbol.owner.correspondingPropertySymbol
+                    ?.owner?.let { prop ->
+                        var current = prop
+                        while (current.overriddenSymbols.isNotEmpty()) {
+                            current = current.overriddenSymbols.first().owner
+                        }
+                        current.parentClassOrNull?.fqNameWhenAvailable?.asString()
+                            ?.let { "$it.${current.name.asString()}" }
+                    } ?: expr.symbol.owner.parentClassOrNull
+                    ?.fqNameWhenAvailable?.asString()
+                    ?.let { "$it.$propName" }
+
+                val builtin = rootFqn?.let { Builtin.fromFqn(it) }
+                if (builtin != null) {
+                    validateBuiltinAccess(builtin)
+                    return Expr(
+                        validator.withCurrentScope { translator.builtin(builtin) },
+                        propType
+                    )
+                }
+            }
+
+            // Regular property access
             return if (recv == null || recv.str.isEmpty()) {
                 Expr(propName, propType)
             } else {
@@ -637,15 +820,18 @@ class IrVisitor : IrVisitorVoid() {
 
         // fragment shader functions
         if (fqName.endsWith(".discard")) {
-            validator.requireScope<FragmentScope>("discard()")
-            validator.requireInFunction("discard()")
             return Expr(validator.withScope<FragmentScope> { translator.discard() }, Type.Void)
         }
 
         // compute shader functions
         if (fqName.endsWith(".barrier")) {
-            validator.requireScope<ComputeScope>("barrier()")
-            return Expr("barrier();", Type.Void)
+            return Expr(validator.withScope<ComputeScope> { translator.barrier() }, Type.Void)
+        }
+        if (fqName.endsWith(".memoryBarrier")) {
+            return Expr(validator.withScope<ComputeScope> { translator.memoryBarrier() }, Type.Void)
+        }
+        if (fqName.endsWith(".groupMemoryBarrier")) {
+            return Expr(validator.withScope<ComputeScope> { translator.groupMemoryBarrier() }, Type.Void)
         }
 
         // swizzle operator
@@ -661,10 +847,39 @@ class IrVisitor : IrVisitorVoid() {
             return Expr(validator.withCurrentFunction { translator.op(left, binOp, right) }, returnType)
         }
 
+        // bitwise operator
+        val bitwiseOp = when (fnName) {
+            "and"  -> "&"
+            "or"   -> "|"
+            "xor"  -> "^"
+            "shl"  -> "<<"
+            "shr"  -> ">>"
+            "ushr" -> ">>"
+            else   -> null
+        }
+        if (bitwiseOp != null && receiver != null) {
+            val left  = emitExpr(receiver, translator).str
+            val right = args.firstOrNull()?.str ?: ""
+            return Expr(
+                validator.withCurrentFunction { translator.op(left, bitwiseOp, right) },
+                returnType
+            )
+        }
+        if (fnName == "inv" && receiver != null) {
+            return Expr("~${emitExpr(receiver, translator).str}", returnType)
+        }
+
         // unary operator
         val unaryOp = expr.origin?.toUnaryOpString()
         if (unaryOp != null && receiver != null) {
             return Expr("$unaryOp${emitExpr(receiver, translator).str}", returnType)
+        }
+        // in case if origin is null, still check unary ops
+        if (fnName == "unaryMinus" && receiver != null) {
+            return Expr("-${emitExpr(receiver, translator).str}", returnType)
+        }
+        if (fnName == "unaryPlus" && receiver != null) {
+            return Expr("+${emitExpr(receiver, translator).str}", returnType)
         }
 
         // array element operator
@@ -675,7 +890,7 @@ class IrVisitor : IrVisitorVoid() {
         // math functions
         if (fqName.startsWith("kotlin.math.")) {
             validator.requireInFunction(fnName)
-            return Expr("${translator.kotlinMathName(fnName)}(${args.joinToString(", ") { it.str }})", returnType)
+            return Expr("${translator.math(fnName)}(${args.joinToString(", ") { it.str }})", returnType)
         }
 
         if (receiver != null) {
@@ -683,13 +898,13 @@ class IrVisitor : IrVisitorVoid() {
             val fn = validator.currentFunction
 
             if (fn != null) when (recv.type) {
-                Type.Sampler -> when (fnName) {
+                is Type.Sampler -> when (fnName) {
                     "sample" -> {
                         val tex = args.getOrElse(0) { return Expr("", returnType) }
                         val uv  = args.getOrElse(1) { return Expr("", returnType) }
                         return Expr(with(fn) { translator.texture(recv.str, tex.str, uv.str) }, returnType)
                     }
-                    Sampler::sampleBias.name -> {
+                    "sampleBias" -> {
                         val tex  = args.getOrElse(0) { return Expr("", returnType) }
                         val uv   = args.getOrElse(1) { return Expr("", returnType) }
                         val bias = args.getOrElse(2) { return Expr("", returnType) }
@@ -701,7 +916,7 @@ class IrVisitor : IrVisitorVoid() {
                         val lod = args.getOrElse(2) { return Expr("", returnType) }
                         return Expr(with(fn) { translator.textureLod(recv.str, tex.str, uv.str, lod.str) }, returnType)
                     }
-                    Sampler::sampleGrad.name -> {
+                    "sampleGrad" -> {
                         val tex = args.getOrElse(0) { return Expr("", returnType) }
                         val uv  = args.getOrElse(1) { return Expr("", returnType) }
                         val dx  = args.getOrElse(2) { return Expr("", returnType) }
@@ -710,7 +925,7 @@ class IrVisitor : IrVisitorVoid() {
                     }
                 }
 
-                Type.SamplerShadow -> when (fnName) {
+                is Type.SamplerShadow -> when (fnName) {
                     "sample" -> {
                         val tex  = args.getOrElse(0) { return Expr("", returnType) }
                         val uv   = args.getOrElse(1) { return Expr("", returnType) }
@@ -732,6 +947,15 @@ class IrVisitor : IrVisitorVoid() {
                 }
                 "inverse" -> {
                     Expr(with(fn) { translator.inverse(args[0].str) }, returnType)
+                }
+                "pow" -> {
+                    val base = args[0]
+                    val exp = args[1]
+                    // If base is vector and exp is scalar, broadcast exp
+                    val expStr = with(fn) {
+                        translator.broadcastToMatch(exp.str, exp.type, base.type)
+                    }
+                    Expr("pow(${base.str}, $expStr)", returnType)
                 }
                 else -> {
                     // dot, cross, normalize, mix, etc. — same name across all targets
@@ -761,13 +985,13 @@ class IrVisitor : IrVisitorVoid() {
         when (builtin) {
             Builtin.Position,
             Builtin.VertexIndex,
-            Builtin.InstanceIndex        -> validator.requireScope<VertexMainScope>(builtin.name)
+            Builtin.InstanceIndex        -> validator.requireScopes<FunctionScope, VertexScope>(builtin.name)
             Builtin.FragCoord,
-            Builtin.FrontFacing          -> validator.requireScope<FragmentMainScope>(builtin.name)
+            Builtin.FrontFacing          -> validator.requireScopes<FunctionScope, FragmentScope>(builtin.name)
             Builtin.GlobalInvocationId,
             Builtin.LocalInvocationId,
             Builtin.WorkgroupId,
-            Builtin.LocalInvocationIndex -> validator.requireScope<ComputeMainScope>(builtin.name)
+            Builtin.LocalInvocationIndex -> validator.requireScopes<FunctionScope, ComputeScope>(builtin.name)
         }
     }
 
@@ -814,29 +1038,41 @@ class IrVisitor : IrVisitorVoid() {
     }
 
     private fun emitConst(expr: IrConst): String = when (val v = expr.value) {
-        is Float   -> if ('.' in v.toString()) v.toString() else "${v}.0"
-        is Double  -> if ('.' in v.toString()) v.toString() else "${v}.0"
+        is Float  -> {
+            val s = v.toString()
+            if ('.' in s) s else "$s.0"
+        }
         is Int     -> v.toString()
         is UInt    -> v.toInt().toString()
-        is Long    -> v.toInt().toString()
-        is ULong   -> v.toInt().toString()
+        is Double,
+        is Long,
+        is ULong   -> validator.printUnsupportedExpr(v.toString()).orEmpty()
         is Boolean -> v.toString()
         else       -> v.toString()
     }
 
     private fun IrStatementOrigin.toBinOpString(): String? = when (this) {
-        IrStatementOrigin.PLUS   -> "+";  IrStatementOrigin.MINUS  -> "-"
-        IrStatementOrigin.MUL    -> "*";  IrStatementOrigin.DIV    -> "/"
-        IrStatementOrigin.PERC   -> "%";  IrStatementOrigin.EQEQ   -> "=="
-        IrStatementOrigin.EXCLEQ -> "!="; IrStatementOrigin.LT     -> "<"
-        IrStatementOrigin.LTEQ   -> "<="; IrStatementOrigin.GT     -> ">"
-        IrStatementOrigin.GTEQ   -> ">="; IrStatementOrigin.ANDAND -> "&&"
+        // Math
+        IrStatementOrigin.PLUS   -> "+";
+        IrStatementOrigin.MINUS  -> "-"
+        IrStatementOrigin.MUL    -> "*";
+        IrStatementOrigin.DIV    -> "/"
+        IrStatementOrigin.PERC   -> "%"
+        // Logical
+        IrStatementOrigin.EQEQ   -> "=="
+        IrStatementOrigin.EXCLEQ -> "!="
+        IrStatementOrigin.LT     -> "<"
+        IrStatementOrigin.LTEQ   -> "<="
+        IrStatementOrigin.GT     -> ">"
+        IrStatementOrigin.GTEQ   -> ">="
+        IrStatementOrigin.ANDAND -> "&&"
         IrStatementOrigin.OROR   -> "||"
         else -> null
     }
 
     private fun IrStatementOrigin.toUnaryOpString(): String? = when (this) {
-        IrStatementOrigin.UMINUS -> "-"; IrStatementOrigin.EXCL -> "!"
+        IrStatementOrigin.UMINUS -> "-"
+        IrStatementOrigin.EXCL -> "!"
         else -> null
     }
 

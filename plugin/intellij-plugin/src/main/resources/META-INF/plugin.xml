@@ -1,6 +1,6 @@
 <idea-plugin>
     <id>com.cws.ksl.intellij</id>
-    <name>KSL Shader Inspector</name>
+    <name>Kotlin Shading Language</name>
     <vendor>cheerwizard</vendor>
 
     <depends>com.intellij.modules.platform</depends>
@@ -13,11 +13,24 @@
     <extensions defaultExtensionNs="com.intellij">
         <localInspection
             language="kotlin"
-            displayName="KSL shader validation"
+            displayName="Kotlin Shading Language"
             groupName="KSL"
             enabledByDefault="true"
-            level="ERROR"
-            implementationClass="com.cws.ksl.inspection.ShaderInspection"
+            level="WARNING"
+            implementationClass="com.cws.ksl.intellij.KslInspection"
         />
+
+        <projectService
+            serviceImplementation="com.cws.ksl.intellij.KslProjectService"
+            client="all"
+            preload="true"
+        />
+
+        <notificationGroup
+            id="KSL"
+            displayType="BALLOON"
+            isLogByDefault="true"
+        />
+
     </extensions>
 </idea-plugin>

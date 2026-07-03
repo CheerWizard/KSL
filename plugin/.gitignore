@@ -1,0 +1,14 @@
+# These patterns work for any depth
+build/
+.gradle/
+.idea/
+.kotlin/
+.intellijPlatform/
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Files
+*.iml
+.DS_Store
+local.properties

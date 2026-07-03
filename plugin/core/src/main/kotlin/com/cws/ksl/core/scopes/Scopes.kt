@@ -22,16 +22,7 @@ open class ShaderScope : Scope()
 class VertexScope : ShaderScope()
 
 @ScopeDsl
-class VertexMainScope : FunctionScope()
-
-@ScopeDsl
 class FragmentScope : ShaderScope()
 
 @ScopeDsl
-class FragmentMainScope : FunctionScope()
-
-@ScopeDsl
 class ComputeScope : ShaderScope()
-
-@ScopeDsl
-class ComputeMainScope : ShaderScope()

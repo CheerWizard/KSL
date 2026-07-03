@@ -13,11 +13,7 @@ annotation class UniformBuffer(val group: Int = 0, val binding: Int = 0)
 // Marks a data class as a storage buffer - binding slots auto-assigned by field order
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.BINARY)
-annotation class StorageBuffer(val group: Int = 0, val binding: Int = 0, val access: Access = Access.ReadWrite) {
-    enum class Access {
-        ReadOnly, ReadWrite;
-    }
-}
+annotation class StorageBuffer(val group: Int = 0, val binding: Int = 0, val readOnly: Boolean = false)
 
 // Marks a data class as vertex/fragment I/O struct
 @Target(AnnotationTarget.CLASS)

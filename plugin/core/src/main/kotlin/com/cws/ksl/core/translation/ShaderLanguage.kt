@@ -1,7 +1,11 @@
 package com.cws.ksl.core.translation
 
-enum class ShaderLanguage(val output: String) {
-    GLSL("glsl"),
-    WGSL("wgsl"),
-    MSL("msl")
+import com.cws.ksl.core.reserved.GLSLReservedKeywords
+import com.cws.ksl.core.reserved.MSLReservedKeywords
+import com.cws.ksl.core.reserved.WGSLReservedKeywords
+
+enum class ShaderLanguage(val output: String, val reservedKeywords: Set<String>) {
+    GLSL("glsl", GLSLReservedKeywords),
+    WGSL("wgsl", WGSLReservedKeywords),
+    MSL("msl", MSLReservedKeywords)
 }

@@ -15,6 +15,10 @@ interface Translator {
 
     val tag: String
 
+    // ── Header ─────────────────────────────────────────────────────────────
+    context(scope: ShaderScope)
+    fun header(shaderType: ShaderType, shaderName: String): String
+
     // ── Type name ─────────────────────────────────────────────────────────────
 
     context(scope: Scope)
@@ -121,9 +125,33 @@ interface Translator {
 
     // ── kotlin.math name remapping ────────────────────────────────────────────
 
-    fun kotlinMathName(name: String): String = name
+    fun math(name: String): String = name
 
-    // ── Texture sampling — all plain strings, types validated by ShaderValidator before call ──
+    // ── helper for pow function ────────────────────────────────────────────
+
+    context(scope: FunctionScope)
+    fun broadcastToMatch(expr: String, from: Type, to: Type): String =
+        if (from == Type.Float && to != Type.Float) "${type(to)}($expr)" else expr
+
+    // ── Math that differs per target ──────────────────────────────────────────
+
+    context(scope: FunctionScope)
+    fun inverseSqrt(expr: String): String
+
+    context(scope: FunctionScope)
+    fun inverse(expr: String): String
+
+    // ── Texture declaration ──
+
+    context(scope: ShaderScope)
+    fun textureDeclare(name: String, type: Type.Resource): String
+
+    // ── Sampler declaration ──
+
+    context(scope: ShaderScope)
+    fun samplerDeclare(name: String, type: Type.Resource): String
+
+    // ── Texture sampling ──
 
     // Regular 2D texture sample
     context(scope: FunctionScope)
@@ -150,11 +178,14 @@ interface Translator {
     context(scope: FragmentScope)
     fun discard(): String
 
-    // ── Math that differs per target ──────────────────────────────────────────
+    // ── Compute-only ─────────────────────────────────────────────────────────
 
-    context(scope: FunctionScope)
-    fun inverseSqrt(expr: String): String
+    context(scope: ComputeScope)
+    fun barrier(): String
 
-    context(scope: FunctionScope)
-    fun inverse(expr: String): String
+    context(scope: ComputeScope)
+    fun memoryBarrier(): String
+
+    context(scope: ComputeScope)
+    fun groupMemoryBarrier(): String
 }

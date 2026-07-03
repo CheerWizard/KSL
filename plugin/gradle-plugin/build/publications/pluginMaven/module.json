@@ -38,11 +38,11 @@
         {
           "name": "gradle-plugin-0.1.0-SNAPSHOT.jar",
           "url": "gradle-plugin-0.1.0-SNAPSHOT.jar",
-          "size": 5862,
-          "sha512": "14ee908619594ddf520368bb613196c41cfc3c5947d813f0c2b701580c5fea32ac5ea999cf39110226093b4270f1fd046f7b2888ade5705660b304286695a322",
-          "sha256": "77e3e58a68f1bae8ef8914c47557029ab0fcc5f6d187fd82beecf60eb4b367ab",
-          "sha1": "01bc8260627474bac12c5607d2568c3225a60bb0",
-          "md5": "f6d4af194c6af5067ad81172ad8ab98b"
+          "size": 5398,
+          "sha512": "901d7ceef5c1d513621ef847fb6c2b06036bf35553505a219f4f02558c29338f84666dfe4dfa7077e81bbbb573c5eb4b364a0826d053cbb89bfdeec63dbdb733",
+          "sha256": "da27b24da253148d3cb44bdb33369f24bd342f4cf7b8ab28efc7b9b1f3bb4c2b",
+          "sha1": "72a20eccd52045d38a2a9acd00c7f087dcf70971",
+          "md5": "b46df1ba8a41c2b78460dcdf1ebad0a1"
         }
       ]
     },
@@ -91,11 +91,11 @@
         {
           "name": "gradle-plugin-0.1.0-SNAPSHOT.jar",
           "url": "gradle-plugin-0.1.0-SNAPSHOT.jar",
-          "size": 5862,
-          "sha512": "14ee908619594ddf520368bb613196c41cfc3c5947d813f0c2b701580c5fea32ac5ea999cf39110226093b4270f1fd046f7b2888ade5705660b304286695a322",
-          "sha256": "77e3e58a68f1bae8ef8914c47557029ab0fcc5f6d187fd82beecf60eb4b367ab",
-          "sha1": "01bc8260627474bac12c5607d2568c3225a60bb0",
-          "md5": "f6d4af194c6af5067ad81172ad8ab98b"
+          "size": 5398,
+          "sha512": "901d7ceef5c1d513621ef847fb6c2b06036bf35553505a219f4f02558c29338f84666dfe4dfa7077e81bbbb573c5eb4b364a0826d053cbb89bfdeec63dbdb733",
+          "sha256": "da27b24da253148d3cb44bdb33369f24bd342f4cf7b8ab28efc7b9b1f3bb4c2b",
+          "sha1": "72a20eccd52045d38a2a9acd00c7f087dcf70971",
+          "md5": "b46df1ba8a41c2b78460dcdf1ebad0a1"
         }
       ]
     }

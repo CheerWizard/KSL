@@ -3,13 +3,17 @@ package com.cws.ksl.core
 import com.cws.ksl.core.scopes.FunctionScope
 import com.cws.ksl.core.scopes.Scope
 import com.cws.ksl.core.scopes.ShaderScope
+import com.cws.ksl.core.translation.ShaderLanguage
 
-class KslValidator {
+class KslValidator(configs: KslConfigs) {
 
     val scopeStack = ArrayDeque<Scope>()
     val currentScope get() = scopeStack.lastOrNull()
+    val previousScope get() = scopeStack.getOrNull(scopeStack.lastIndex - 1)
     val currentShader get() = scopeStack.filterIsInstance<ShaderScope>().lastOrNull()
     val currentFunction get() = scopeStack.filterIsInstance<FunctionScope>().lastOrNull()
+
+    private val reservedKeywords = configs.languages.associateWith { it.reservedKeywords }
 
     inline fun <T : Scope, R> withNewScope(scope: T, block: T.() -> R): R {
         scopeStack.addLast(scope)
@@ -37,6 +41,22 @@ class KslValidator {
             if (currentScope != null) {
                 KslLogger.f("'$op' only valid in ${T::class.simpleName}, " +
                         "current: ${currentScope?.let { it::class.simpleName } ?: "none"}")
+            } else {
+                KslLogger.f("'$op' outside of any scope")
+            }
+        }
+        return true
+    }
+
+    // check current scopes with required scope and operation which is only available to that scope
+    inline fun <reified T1 : Scope, reified T2 : Scope> requireScopes(op: String): Boolean {
+        val condition1 = currentScope is T1
+        val condition2 = previousScope is T2
+        if (!condition1 || !condition2) {
+            if (currentScope != null) {
+                KslLogger.f("'$op' only valid in scopes (${T1::class.simpleName}, ${T2::class.simpleName}) " +
+                        "current: ${currentScope?.let { it::class.simpleName } ?: "none"} " +
+                        "previous: ${previousScope?.let { it::class.simpleName } ?: "none"} ")
             } else {
                 KslLogger.f("'$op' outside of any scope")
             }
@@ -108,6 +128,13 @@ class KslValidator {
     fun printSwitchWithoutSubject(): String {
         KslLogger.e("when operator without subject")
         return ""
+    }
+
+    fun reservedInLanguage(keyword: String): ShaderLanguage? {
+        reservedKeywords.forEach { (language, keywords) ->
+            if (keywords.contains(keyword)) return language
+        }
+        return null
     }
 
 }

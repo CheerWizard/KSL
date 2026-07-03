@@ -1,23 +1,14 @@
+# These patterns work for any depth
+build/
+.gradle/
+.idea/
+.kotlin/
+.intellijPlatform/
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Files
 *.iml
-.gradle
-.idea
-plugin/.idea
-plugin/.kotlin
-plugin/.intellijPlatform
-plugin/build
-sample/.idea
-sample/.kotlin
-sample/build
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
 local.properties

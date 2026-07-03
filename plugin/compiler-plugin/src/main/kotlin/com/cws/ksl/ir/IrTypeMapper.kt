@@ -8,6 +8,7 @@ import com.cws.std.math.vectors.*
 import com.cws.std.math.matrices.*
 import org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
@@ -43,18 +44,42 @@ class IrTypeMapper {
         fqn(Mat3::class) to Type.Float3x3,
         fqn(Mat4::class) to Type.Float4x4,
         // Samplers
-        fqn(Sampler::class) to Type.Sampler,
-        fqn(SamplerShadow::class) to Type.SamplerShadow,
+        fqn(Sampler::class)              to Type.Sampler(0, 0),
+        fqn(SamplerShadow::class)        to Type.SamplerShadow(0, 0),
         // Textures
-        fqn(Texture2D::class) to Type.Texture2(Type.Float4),
-        fqn(Texture2DInt::class) to Type.Texture2(Type.Int4),
-        fqn(Texture2DUInt::class) to Type.Texture2(Type.UInt4),
-        fqn(Texture3D::class) to Type.Texture3(Type.Float4),
-        fqn(Texture2DArray::class) to Type.Texture2Array(Type.Float4),
-        fqn(TextureCube::class) to Type.TextureCube(Type.Float4),
-        fqn(TextureCubeArray::class) to Type.TextureCubeArray(Type.Float4),
-        fqn(Texture2DMultisample::class) to Type.TextureMultisample(Type.Float4),
+        fqn(Texture2D::class)            to Type.Texture2(Type.Float4, 0, 0),
+        fqn(Texture2DInt::class)         to Type.Texture2(Type.Int4,   0, 0),
+        fqn(Texture2DUInt::class)        to Type.Texture2(Type.UInt4,  0, 0),
+        fqn(Texture3D::class)            to Type.Texture3(Type.Float4, 0, 0),
+        fqn(Texture2DArray::class)       to Type.Texture2Array(Type.Float4,  0, 0),
+        fqn(TextureCube::class)          to Type.TextureCube(Type.Float4,    0, 0),
+        fqn(TextureCubeArray::class)     to Type.TextureCubeArray(Type.Float4, 0, 0),
+        fqn(Texture2DMultisample::class) to Type.TextureMultisample(Type.Float4, 0, 0),
     )
+
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    fun map(irField: IrField): Type {
+        val fqn = irField.type.classOrNull?.owner?.fqNameWhenAvailable?.asString()
+        val group = irField.getField("group", 0)
+        val binding = irField.getField("binding", 0)
+        return when (fqn) {
+            // Samplers
+            fqn(Sampler::class) -> Type.Sampler(group, binding)
+            fqn(SamplerShadow::class) -> Type.SamplerShadow(group, binding)
+            // Textures
+            fqn(Texture2D::class) -> Type.Texture2(Type.Float, group, binding)
+            fqn(Texture2DInt::class) -> Type.Texture2(Type.Int, group, binding)
+            fqn(Texture2DUInt::class) -> Type.Texture2(Type.UInt, group, binding)
+            fqn(Texture3D::class) -> Type.Texture3(Type.Float, group, binding)
+            fqn(Texture2DArray::class) -> Type.Texture2Array(Type.Float, group, binding)
+            fqn(TextureCube::class) -> Type.TextureCube(Type.Float, group, binding)
+            fqn(TextureCubeArray::class) -> Type.TextureCubeArray(Type.Float, group, binding)
+            fqn(Texture2DMultisample::class) -> Type.TextureMultisample(Type.Float, group, binding)
+            else -> {
+                KslLogger.f("Unsupported shader type: ${irField.type.render()}")
+            }
+        }
+    }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
     fun map(irType: IrType): Type {
@@ -119,7 +144,7 @@ class IrTypeMapper {
             toStruct(),
             getAnnotationValue(storageBuffer, StorageBuffer::group.name, 0),
             getAnnotationValue(storageBuffer, StorageBuffer::binding.name, 0),
-            getAnnotationValue(storageBuffer, StorageBuffer::access.name, StorageBuffer.Access.ReadWrite),
+            getAnnotationValue(storageBuffer, StorageBuffer::readOnly.name, false),
         )
     }
 }

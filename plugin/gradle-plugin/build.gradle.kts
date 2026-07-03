@@ -22,7 +22,7 @@ gradlePlugin {
     plugins {
         create("shaderPlugin") {
             id = "com.cws.ksl"
-            implementationClass = "com.cws.ksl.gradle.ShaderGradlePlugin"
+            implementationClass = "com.cws.ksl.gradle.KslGradlePlugin"
         }
     }
 }
