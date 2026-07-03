@@ -76,6 +76,17 @@ class MSLTranslator : Translator {
         if (expr == null) "${type(type)} $name;"
         else "${type(type)} $name = $expr;"
 
+    // ── Const ───────────────────────────────────────────────────────────
+
+    context(scope: ShaderScope)
+    override fun const(type: Type, name: String, expr: String): String =
+        "constant ${type(type)} $name = $expr;"
+
+    // ── Shared ───────────────────────────────────────────────────────────
+
+    context(scope: ComputeScope)
+    override fun shared(type: Type, name: String, expr: String?): String = ""
+
     // ── Return ────────────────────────────────────────────────────────────────
 
     context(scope: FunctionScope)

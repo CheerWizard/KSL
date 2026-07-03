@@ -13,17 +13,13 @@ data class KslCompilerConfigs(
     var msl: Boolean = true,
 ) {
 
-    fun toKslConfigs(): KslConfigs {
-        val languages = mutableListOf<ShaderLanguage>()
-
-        if (glsl) languages.add(ShaderLanguage.GLSL)
-        if (wgsl) languages.add(ShaderLanguage.GLSL)
-        if (msl) languages.add(ShaderLanguage.MSL)
-
-        return KslConfigs(
-            spirv = spirv,
-            languages = languages,
-        )
-    }
+    fun toKslConfigs() = KslConfigs(
+        spirv = spirv,
+        languages = buildList {
+            if (glsl) add(ShaderLanguage.GLSL)
+            if (wgsl) add(ShaderLanguage.WGSL)
+            if (msl) add(ShaderLanguage.MSL)
+        },
+    )
 
 }

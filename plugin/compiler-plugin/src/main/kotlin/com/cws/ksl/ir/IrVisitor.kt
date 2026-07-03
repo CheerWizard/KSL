@@ -78,6 +78,7 @@ class IrVisitor(
     private var currentElement: IrElement? = null
 
     // emitted IR fields for shader
+    private val constants = mutableListOf<IrField>()
     private val uniformBuffers = mutableListOf<IrField>()
     private val storageBuffers = mutableListOf<IrField>()
     private val sampler = mutableListOf<IrField>()
@@ -188,6 +189,10 @@ class IrVisitor(
         when {
             owner.hasAnnotation(typeMapper.uniformBuffer) -> uniformBuffers.add(field)
             owner.hasAnnotation(typeMapper.storageBuffer) -> storageBuffers.add(field)
+            else -> when (field.type.toTypeOrNull()) {
+                is Type.Primitive, is Type.Vector, is Type.Matrix -> constants.add(field)
+                else -> {}
+            }
         }
 
         when (owner.defaultType.toType()) {
@@ -205,6 +210,7 @@ class IrVisitor(
     }
 
     private fun clearResourceFields() {
+        constants.clear()
         uniformBuffers.clear()
         storageBuffers.clear()
         sampler.clear()
@@ -372,6 +378,18 @@ class IrVisitor(
                 })
             }
 
+            // Constants
+            constants.forEach { field ->
+                field.constantValue(translator)?.let { constValue ->
+                    appendLine(
+                        validator.withCurrentShader {
+                            translator.const(field.type.toType(), field.name.asString(), constValue)
+                        }
+                    )
+                }
+            }
+
+            appendLine()
             clearResourceFields()
 
             // Shader includes
@@ -1083,5 +1101,14 @@ class IrVisitor(
         ShaderStage.Fragment -> ShaderType.Fragment
         ShaderStage.Compute -> ShaderType.Compute
         ShaderStage.Helper -> ShaderType.Helper
+    }
+
+    private fun IrField.constantValue(translator: Translator): String? {
+        return when (val expr = initializer?.expression) {
+            is IrConst -> emitConst(expr)
+            is IrConstructorCall -> emitExpr(expr, translator).str
+            is IrCall -> emitExpr(expr, translator).str
+            else -> null
+        }
     }
 }

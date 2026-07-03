@@ -76,6 +76,17 @@ class WGSLTranslator : Translator {
             "let $name: ${type(type)} = $expr;"
         }
 
+    // ── Const ───────────────────────────────────────────────────────────
+
+    context(scope: ShaderScope)
+    override fun const(type: Type, name: String, expr: String): String =
+        "const $name: ${type(type)} = $expr;"
+
+    // ── Shared ───────────────────────────────────────────────────────────
+
+    context(scope: ComputeScope)
+    override fun shared(type: Type, name: String, expr: String?): String = ""
+
     context(scope: Scope)
     override fun param(type: Type, name: String): String = "$name: ${type.expr}"
 

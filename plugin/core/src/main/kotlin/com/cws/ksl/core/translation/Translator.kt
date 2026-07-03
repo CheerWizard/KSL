@@ -29,6 +29,16 @@ interface Translator {
     context(scope: Scope)
     fun declare(type: Type, name: String, expr: String? = null): String
 
+    // ── Const ───────────────────────────────────────────────────────────
+
+    context(scope: ShaderScope)
+    fun const(type: Type, name: String, expr: String): String
+
+    // ── Shared ───────────────────────────────────────────────────────────
+
+    context(scope: ComputeScope)
+    fun shared(type: Type, name: String, expr: String? = null): String
+
     // ── Params ───────────────────────────────────────────────────────────
 
     context(scope: Scope)

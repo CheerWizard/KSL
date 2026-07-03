@@ -57,30 +57,33 @@ sealed interface Type {
     context(scope: Scope, translator: Translator)
     val expr: String get() = translator.type(this)
 
-    // Primitives
-    data object Boolean : Type
-    data object Float : Type
-    data object Int : Type
-    data object UInt : Type
+    interface Primitive : Type
 
-    // Vectors
-    data object Float2 : Type
-    data object Int2 : Type
-    data object UInt2 : Type
-    data object Float3 : Type
-    data object Int3 : Type
-    data object UInt3 : Type
-    data object Float4 : Type
-    data object Int4 : Type
-    data object UInt4 : Type
+    data object Boolean : Primitive
+    data object Float : Primitive
+    data object Int : Primitive
+    data object UInt : Primitive
 
-    // Matrices
-    data object Float2x2 : Type
-    data object Int2x2 : Type
-    data object Float3x3 : Type
-    data object Int3x3 : Type
-    data object Float4x4 : Type
-    data object Int4x4 : Type
+    interface Vector : Type
+
+    data object Float2 : Vector
+    data object Int2 : Vector
+    data object UInt2 : Vector
+    data object Float3 : Vector
+    data object Int3 : Vector
+    data object UInt3 : Vector
+    data object Float4 : Vector
+    data object Int4 : Vector
+    data object UInt4 : Vector
+
+    interface Matrix : Type
+
+    data object Float2x2 : Matrix
+    data object Int2x2 : Matrix
+    data object Float3x3 : Matrix
+    data object Int3x3 : Matrix
+    data object Float4x4 : Matrix
+    data object Int4x4 : Matrix
 
     // Void
     data object Void : Type

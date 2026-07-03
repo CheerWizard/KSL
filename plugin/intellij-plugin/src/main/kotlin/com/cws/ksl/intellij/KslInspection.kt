@@ -17,6 +17,7 @@ import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.idea.codeinsight.api.classic.inspections.AbstractKotlinInspection
+import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtVisitorVoid
@@ -66,6 +67,21 @@ class KslInspection : AbstractKotlinInspection() {
                             ProblemHighlightType.GENERIC_ERROR
                         )
                     }
+                }
+            }
+
+            override fun visitClass(klass: KtClass) {
+                super.visitClass(klass)
+
+                // Only check @Shader classes
+                if (!klass.isShaderClass()) return
+
+                if (klass.companionObjects.isNotEmpty()) {
+                    holder.registerProblem(
+                        klass,
+                        "Companion objects are not supported in shader code.",
+                        ProblemHighlightType.GENERIC_ERROR
+                    )
                 }
             }
 

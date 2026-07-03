@@ -1,4 +1,4 @@
-# KSL TODO
+# Kotlin Shading Language
 
 ## Core Language Features
 
@@ -9,7 +9,7 @@
 - ✅ Type casting (toFloat, toInt, toUInt etc.)
 - ✅ Bitwise operators (and, or, xor, shl, shr, inv)
 - ✅ Unary minus, unary not
-- 🔲 Constants (const val PI = 3.14159f)
+- ✅ Constants (const val PI = 3.14159f)
 - 🔲 Arrays - fixed-size (Array\<Light\>(4))
 - 🔲 Arrays - unsized (in storage buffers)
 - 🔲 Array indexing (lights[i])

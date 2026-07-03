@@ -3,25 +3,25 @@
   <groupId>com.cws.ksl</groupId>
   <artifactId>core</artifactId>
   <versioning>
-    <lastUpdated>20260703094048</lastUpdated>
+    <lastUpdated>20260703115658</lastUpdated>
     <snapshot>
       <localCopy>true</localCopy>
     </snapshot>
     <snapshotVersions>
       <snapshotVersion>
+        <extension>jar</extension>
+        <value>0.1.0-SNAPSHOT</value>
+        <updated>20260703115658</updated>
+      </snapshotVersion>
+      <snapshotVersion>
         <extension>pom</extension>
         <value>0.1.0-SNAPSHOT</value>
-        <updated>20260703094048</updated>
+        <updated>20260703115658</updated>
       </snapshotVersion>
       <snapshotVersion>
         <extension>module</extension>
         <value>0.1.0-SNAPSHOT</value>
-        <updated>20260703094048</updated>
-      </snapshotVersion>
-      <snapshotVersion>
-        <extension>jar</extension>
-        <value>0.1.0-SNAPSHOT</value>
-        <updated>20260703094048</updated>
+        <updated>20260703115658</updated>
       </snapshotVersion>
     </snapshotVersions>
   </versioning>
