@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.intellij.platform")
 }
 
+kotlin {
+
+    compilerOptions {
+        freeCompilerArgs.add("-Xcontext-parameters")
+    }
+
+}
+
 dependencies {
     intellijPlatform {
         intellijIdeaCommunity("2024.3.5")

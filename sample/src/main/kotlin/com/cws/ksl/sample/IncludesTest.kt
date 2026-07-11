@@ -1,13 +1,12 @@
 package com.cws.ksl.sample
 
 import com.cws.ksl.*
-import com.cws.std.math.matrices.Mat3
-import com.cws.std.math.matrices.Mat4
+import com.cws.std.math.matrices.*
 import com.cws.std.math.operators.*
 import com.cws.std.math.vectors.*
 import kotlin.math.max
 
-@Shader
+@KslShader
 class MathUtils {
 
     fun saturate(value: Float): Float = clamp(0f, 1f, value)
@@ -19,7 +18,7 @@ class MathUtils {
     fun toGamma(color: Float3): Float3  = pow(color, Float3(1f / 2.2f))
 }
 
-@Shader
+@KslShader
 class LightingUtils {
 
     fun diffuse(normal: Float3, lightDir: Float3): Float =
@@ -32,46 +31,46 @@ class LightingUtils {
     }
 }
 
-@ShaderInput
+@KslInput
 data class IncludeTestVertexInput(
-    @Location(0) val position: Float4,
-    @Location(1) val normal:   Float3,
-    @Location(2) val uv:       Float2,
+    @KslLocation(0) val position: Float4,
+    @KslLocation(1) val normal:   Float3,
+    @KslLocation(2) val uv:       Float2,
 )
 
-@ShaderOutput
+@KslOutput
 data class IncludeTestVertexOutput(
-    @Location(0) val uv:          Float2,
-    @Location(1) val worldNormal: Float3,
-    @Location(2) val worldPos:    Float3,
+    @KslLocation(0) val uv:          Float2,
+    @KslLocation(1) val worldNormal: Float3,
+    @KslLocation(2) val worldPos:    Float3,
 )
 
-@ShaderOutput
+@KslOutput
 data class IncludeTestFragmentOutput(
-    @Location(0) val color: Float4,
+    @KslLocation(0) val color: Float4,
 )
 
-@UniformBuffer(group = 0)
+@KslUniformBuffer(group = 0, binding = 0)
 data class IncludeTestCameraUniforms(
     val position:   Float3 = Float3(),
     val viewMatrix: Mat4   = Mat4(),
     val projMatrix: Mat4   = Mat4(),
 )
 
-@UniformBuffer(group = 1)
+@KslUniformBuffer(group = 1, binding = 0)
 data class IncludeTestObjectUniforms(
     val modelMatrix:  Mat4 = Mat4(),
     val normalMatrix: Mat3 = Mat3(),
 )
 
-@UniformBuffer(group = 2)
+@KslUniformBuffer(group = 2, binding = 0)
 data class IncludeTestLightUniforms(
     val direction: Float3 = Float3(),
     val color:     Float3 = Float3(),
     val intensity: Float  = 0f,
 )
 
-@Shader
+@KslShader
 class IncludeTestVertexShader : VertexShader<IncludeTestVertexInput, IncludeTestVertexOutput>() {
 
     val camera  = IncludeTestCameraUniforms()
@@ -97,7 +96,7 @@ class IncludeTestVertexShader : VertexShader<IncludeTestVertexInput, IncludeTest
     }
 }
 
-@Shader
+@KslShader
 class IncludeTestFragmentShader : FragmentShader<IncludeTestVertexOutput, IncludeTestFragmentOutput>() {
 
     val camera   = IncludeTestCameraUniforms()
@@ -121,21 +120,38 @@ class IncludeTestFragmentShader : FragmentShader<IncludeTestVertexOutput, Includ
     }
 }
 
-@StorageBuffer(group = 3, readOnly = false)
-data class ParticleBuffer(
+@KslStruct
+data class Particle(
     var position: Float4 = Float4(),
     var velocity: Float4 = Float4(),
     var color:    Float4 = Float4(),
 )
 
-@StorageBuffer(group = 4, readOnly = true)
-data class MeshBuffer(
+@KslStorageBuffer(group = 3, readOnly = false)
+data class ParticleBuffer(
+    val particles: Particle = Particle(),
+)
+
+@KslStruct
+data class Mesh(
     val vertex: Float4 = Float4(),
     val normal: Float3 = Float3(),
     val uv:     Float2 = Float2(),
 )
 
-@Shader
+@KslStorageBuffer(group = 4, readOnly = true)
+data class MeshBuffer(
+    @KslArray
+    val meshes: Array<Mesh> = Array(5) { Mesh() },
+)
+
+@KslStruct
+data class CustomStruct(
+    val dt: Float = 0f,
+    val uv: Float2 = Float2(),
+)
+
+@KslShader
 class IncludeTestComputeShader : ComputeShader() {
 
     val camera   = IncludeTestCameraUniforms()
@@ -143,16 +159,19 @@ class IncludeTestComputeShader : ComputeShader() {
     val math     = MathUtils()
     val lighting = LightingUtils()
 
-    val particles = ParticleBuffer()
-    val meshes    = MeshBuffer()
+    val particleBuffer = ParticleBuffer()
+    val meshBuffer = MeshBuffer()
+
+    @KslArray
+    val indices = Array(10) { it }
 
     override fun main() {
         val id = globalInvocationId.x
 
         // Read mesh data from read-only storage buffer
-        val pos     = meshes.vertex
-        val normal  = meshes.normal
-        val uv      = meshes.uv
+        val pos     = meshBuffer.meshes[0].vertex
+        val normal  = meshBuffer.meshes[0].normal
+        val uv      = meshBuffer.meshes[0].uv
 
         // Transform vertex position using camera uniforms
         val worldPos    = camera.viewMatrix * pos
@@ -168,13 +187,15 @@ class IncludeTestComputeShader : ComputeShader() {
         val gamma    = math.toGamma(litColor)
 
         // Write results to read-write storage buffer
-        particles.position = worldPos
-        particles.velocity = Float4(worldNormal, 0f)
-        particles.color    = Float4(gamma, 1f)
+        particleBuffer.particles.position = worldPos
+        particleBuffer.particles.velocity = Float4(worldNormal, 0f)
+        particleBuffer.particles.color    = Float4(gamma, 1f)
+
+        val i = indices[0]
     }
 }
 
-@Shader
+@KslShader
 class IncludeTestExtFragmentShader : FragmentShader<IncludeTestVertexOutput, IncludeTestFragmentOutput>() {
 
     val camera    = IncludeTestCameraUniforms()
@@ -184,7 +205,7 @@ class IncludeTestExtFragmentShader : FragmentShader<IncludeTestVertexOutput, Inc
 
     val albedoSampler = Sampler()
     val albedoTex     = Texture2D()
-    val particles     = ParticleBuffer()
+    val particleBuffer     = ParticleBuffer()
 
     override fun main(input: IncludeTestVertexOutput): IncludeTestFragmentOutput {
         // Sample albedo texture
@@ -198,7 +219,7 @@ class IncludeTestExtFragmentShader : FragmentShader<IncludeTestVertexOutput, Inc
         val lit     = linear * light.color * light.intensity * (diff + spec)
 
         // Blend with particle color from storage buffer
-        val particleColor = particles.color.xyz
+        val particleColor = particleBuffer.particles.color.xyz
         val blended = mix(lit, particleColor, 0.25f)
         val gamma   = math.toGamma(blended)
 

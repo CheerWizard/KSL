@@ -10,9 +10,9 @@
 - ✅ Bitwise operators (and, or, xor, shl, shr, inv)
 - ✅ Unary minus, unary not
 - ✅ Constants (const val PI = 3.14159f)
-- 🔲 Arrays - fixed-size (Array\<Light\>(4))
-- 🔲 Arrays - unsized (in storage buffers)
-- 🔲 Array indexing (lights[i])
+- ✅ Arrays - fixed-size (Array\<Light\>(4))
+- ✅ Arrays - unsized (in storage buffers)
+- ✅ Array indexing (lights[i])
 
 ### Control Flow
 - ✅ if / else if / else

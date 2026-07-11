@@ -1,0 +1,24 @@
+import com.cws.ksl.*
+import com.cws.std.math.matrices.*
+import com.cws.std.math.operators.*
+import com.cws.std.math.vectors.*
+
+@KslInput
+data class ${NAME}VertexInput(
+    @KslLocation(0) val position: Float3,
+)
+
+@KslOutput
+data class ${NAME}VertexOutput(
+    @KslLocation(0) val position: Float4,
+)
+
+@KslShader
+class ${NAME} : VertexShader<${NAME}VertexInput, ${NAME}VertexOutput>() {
+
+    override fun main(input: ${NAME}VertexInput): ${NAME}VertexOutput {
+        position = Float4(input.position, 1.0f)
+        return ${NAME}VertexOutput(position = Float4(input.position, 1.0f))
+    }
+
+}

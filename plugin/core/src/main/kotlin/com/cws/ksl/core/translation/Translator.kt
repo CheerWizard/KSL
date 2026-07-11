@@ -7,9 +7,9 @@ import com.cws.ksl.core.scopes.FunctionScope
 import com.cws.ksl.core.scopes.Scope
 import com.cws.ksl.core.scopes.ShaderScope
 import com.cws.ksl.core.scopes.SwitchScope
-import com.cws.ksl.core.types.Type
+import com.cws.ksl.core.types.KslType
 import com.cws.ksl.core.scopes.VertexScope
-import com.cws.ksl.core.types.ShaderType
+import com.cws.ksl.core.types.KslShaderType
 
 interface Translator {
 
@@ -17,37 +17,37 @@ interface Translator {
 
     // ── Header ─────────────────────────────────────────────────────────────
     context(scope: ShaderScope)
-    fun header(shaderType: ShaderType, shaderName: String): String
+    fun header(shaderType: KslShaderType, shaderName: String): String
 
     // ── Type name ─────────────────────────────────────────────────────────────
 
     context(scope: Scope)
-    fun type(type: Type): String
+    fun type(type: KslType): String
 
     // ── Declaration ───────────────────────────────────────────────────────────
 
     context(scope: Scope)
-    fun declare(type: Type, name: String, expr: String? = null): String
+    fun declare(type: KslType, name: String, expr: String? = null): String
 
     // ── Const ───────────────────────────────────────────────────────────
 
     context(scope: ShaderScope)
-    fun const(type: Type, name: String, expr: String): String
+    fun const(type: KslType, name: String, expr: String): String
 
     // ── Shared ───────────────────────────────────────────────────────────
 
     context(scope: ComputeScope)
-    fun shared(type: Type, name: String, expr: String? = null): String
+    fun shared(type: KslType, name: String, expr: String? = null): String
 
     // ── Params ───────────────────────────────────────────────────────────
 
     context(scope: Scope)
-    fun param(type: Type, name: String): String = "${type(type)} $name"
+    fun param(type: KslType, name: String): String = "${type(type)} $name"
 
     // ── Constructor ───────────────────────────────────────────────────────────
 
     context(scope: FunctionScope)
-    fun construct(type: Type, args: String): String =
+    fun construct(type: KslType, args: String): String =
         "${with(scope) { type(type) }}($args)"
 
     // ── Operators ─────────────────────────────────────────────────────────────
@@ -80,26 +80,40 @@ interface Translator {
     // ── Field access ────────────────────────────────────────────────────────────
 
     context(scope: Scope)
-    fun fieldAccess(receiver: String, field: String, receiverType: Type): String = "$receiver.$field"
+    fun fieldAccess(receiver: String, field: String, receiverType: KslType): String = "$receiver.$field"
 
     // ── I/O struct ────────────────────────────────────────────────────────────
 
     context(scope: Scope)
-    fun stage(shaderType: ShaderType, stage: Type.Stage): String
+    fun stage(shaderType: KslShaderType, stage: KslType.Stage): String
 
     // ── Struct ───────────────────────────────────────────────────────────
+
     context(scope: ShaderScope)
-    fun field(name: String, type: Type): String
+    fun field(name: String, type: KslType): String
+
+    context(scope: ShaderScope)
+    fun structEnding(): String = ";"
+
+    context(scope: ShaderScope)
+    fun struct(type: KslType.Struct): String = buildString {
+        appendLine("struct ${type.name} {")
+        type.fields.forEach {
+            appendLine(field(it.name, it.type))
+        }
+        appendLine("}${structEnding()}")
+    }
+
 
     // ── Uniform Buffer ───────────────────────────────────────────────────────────
 
     context(scope: ShaderScope)
-    fun uniformBuffer(name: String, type: Type.UniformBuffer): String
+    fun uniformBuffer(name: String, type: KslType.UniformBuffer): String
 
     // ── Storage Buffer ───────────────────────────────────────────────────────────
 
     context(scope: ShaderScope)
-    fun storageBuffer(name: String, type: Type.StorageBuffer): String
+    fun storageBuffer(name: String, type: KslType.StorageBuffer): String
 
     // ── Entry points ──────────────────────────────────────────────────────────
 
@@ -115,7 +129,7 @@ interface Translator {
     // ── Helper functions ──────────────────────────────────────────────────────
 
     context(scope: ShaderScope)
-    fun function(returnType: Type, name: String, params: String, body: String): String
+    fun function(returnType: KslType, name: String, params: String, body: String): String
 
     // ── Flow control ──────────────────────────────────────────────────────────
 
@@ -140,8 +154,8 @@ interface Translator {
     // ── helper for pow function ────────────────────────────────────────────
 
     context(scope: FunctionScope)
-    fun broadcastToMatch(expr: String, from: Type, to: Type): String =
-        if (from == Type.Float && to != Type.Float) "${type(to)}($expr)" else expr
+    fun broadcastToMatch(expr: String, from: KslType, to: KslType): String =
+        if (from == KslType.Float && to != KslType.Float) "${type(to)}($expr)" else expr
 
     // ── Math that differs per target ──────────────────────────────────────────
 
@@ -154,12 +168,12 @@ interface Translator {
     // ── Texture declaration ──
 
     context(scope: ShaderScope)
-    fun textureDeclare(name: String, type: Type.Resource): String
+    fun textureDeclare(name: String, type: KslType.Resource): String
 
     // ── Sampler declaration ──
 
     context(scope: ShaderScope)
-    fun samplerDeclare(name: String, type: Type.Resource): String
+    fun samplerDeclare(name: String, type: KslType.Resource): String
 
     // ── Texture sampling ──
 

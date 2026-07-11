@@ -1,7 +1,10 @@
 package com.cws.ksl.intellij
 
 import com.cws.ksl.core.KslConfigs
+import com.cws.ksl.core.KslLogLevel
+import com.cws.ksl.core.KslLogger
 import com.cws.ksl.core.translation.ShaderLanguage
+import com.cws.ksl.intellij.watcher.KslWatcher
 import com.cws.ksl.plugin.KslCompilerConfig
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.Disposable
@@ -13,6 +16,12 @@ import java.io.File
 class KslProjectService(private val project: Project) : Disposable {
 
     var configs = KslConfigs()
+
+    val absoluteOutputDir: File?
+        get() {
+            val projectDir = project.basePath ?: return null
+            return File(projectDir).resolve(configs.outputDir)
+        }
 
     private val watcher = KslWatcher(project)
 
@@ -37,7 +46,10 @@ class KslProjectService(private val project: Project) : Disposable {
             if (parseBoolFlag(content, KslCompilerConfig.MSL.key)) add(ShaderLanguage.MSL)
         }
 
+        KslLogger.logLevel = parseEnumFlag(content, "logLevel", KslLogLevel::class.simpleName.orEmpty(), KslLogLevel.VERBOSE)
+
         configs = KslConfigs(
+            outputDir = parseStringFlag(content, "outputDir") ?: "build/generated/shaders",
             spirv = parseBoolFlag(content, KslCompilerConfig.SPIRV.key),
             languages = languages,
         )
@@ -48,6 +60,22 @@ class KslProjectService(private val project: Project) : Disposable {
     private fun parseBoolFlag(content: String, flag: String): Boolean {
         val match = Regex("""$flag\s*=\s*(true|false)""").find(content)
         return match?.groupValues?.get(1) == "true"
+    }
+
+    private fun parseStringFlag(content: String, flag: String): String? {
+        val match = Regex("""$flag\s*=\s*"([^"]+)"""").find(content)
+        return match?.groupValues?.get(1)
+    }
+
+    private inline fun <reified T : Enum<T>> parseEnumFlag(
+        content: String,
+        flag: String,
+        enumClass: String,
+        defaultValue: T,
+    ): T {
+        val match = Regex("""$flag\s*=\s*$enumClass\.(\w+)""").find(content)
+        val name  = match?.groupValues?.get(1) ?: return defaultValue
+        return enumValues<T>().firstOrNull { it.name == name } ?: defaultValue
     }
 
     private fun isKslProject(): Boolean {

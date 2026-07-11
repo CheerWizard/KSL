@@ -14,6 +14,7 @@ data class KslCompilerConfigs(
 ) {
 
     fun toKslConfigs() = KslConfigs(
+        outputDir = outputDir,
         spirv = spirv,
         languages = buildList {
             if (glsl) add(ShaderLanguage.GLSL)

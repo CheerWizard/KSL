@@ -1,6 +1,6 @@
 package com.cws.ksl.core.spirv
 
-import com.cws.ksl.core.types.ShaderType
+import com.cws.ksl.core.types.KslShaderType
 import com.cws.ksl.core.KslLogger
 import org.lwjgl.util.shaderc.Shaderc.*
 
@@ -21,12 +21,12 @@ class SpirvCompiler {
     }
 
     fun compile(
-        shaderType: ShaderType,
+        shaderType: KslShaderType,
         shaderName: String,
         entryPoint: String,
         source: String,
     ): ByteArray? {
-        if (shaderType == ShaderType.Helper) {
+        if (shaderType == KslShaderType.Helper) {
             KslLogger.i("Skipping compilation to SPIR-V for helper shader.")
             return null
         }

@@ -11,7 +11,7 @@ abstract class FragmentShader<In, Out> {
     fun discard() = Unit // just a stub for translation
 }
 
-@ShaderOutput
+@KslOutput
 data class FragmentOutput(
-    @Location(0) val color: Float4,
+    @KslLocation(0) val color: Float4,
 )

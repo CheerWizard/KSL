@@ -1,150 +1,185 @@
+@file:OptIn(ExperimentalUnsignedTypes::class)
+
 package com.cws.ksl.ir
 
 import com.cws.ksl.*
 import com.cws.ksl.core.KslLogger
-import com.cws.ksl.core.types.Type
+import com.cws.ksl.core.KslAnalyzer
+import com.cws.ksl.core.types.KslType
+import com.cws.ksl.core.types.KslTypes
 import com.cws.ksl.core.types.fqn
-import com.cws.std.math.vectors.*
-import com.cws.std.math.matrices.*
 import org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrProperty
-import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.*
 import org.jetbrains.kotlin.ir.util.*
 import org.jetbrains.kotlin.name.FqName
 
-class IrTypeMapper {
+class IrTypeMapper(
+    private val analyzer: KslAnalyzer
+) {
 
-    val location = FqName(fqn(Location::class))
-    val shader = FqName(fqn(Shader::class))
-    val shaderInput = FqName(fqn(ShaderInput::class))
-    val shaderOutput = FqName(fqn(ShaderOutput::class))
-    val shaderStruct = FqName(fqn(ShaderStruct::class))
-    val uniformBuffer = FqName(fqn(UniformBuffer::class))
-    val storageBuffer = FqName(fqn(StorageBuffer::class))
-
-    private val runtimeTypes = mapOf(
-        // Vectors (float)
-        fqn(Float2::class) to Type.Float2,
-        fqn(Float3::class) to Type.Float3,
-        fqn(Float4::class) to Type.Float4,
-        // Vectors (int)
-        fqn(Int2::class) to Type.Int2,
-        fqn(Int3::class) to Type.Int3,
-        fqn(Int4::class) to Type.Int4,
-        // Vectors (uint)
-        fqn(UInt2::class) to Type.UInt2,
-        fqn(UInt3::class) to Type.UInt3,
-        fqn(UInt4::class) to Type.UInt4,
-        // Matrices
-        fqn(Mat2::class) to Type.Float2x2,
-        fqn(Mat3::class) to Type.Float3x3,
-        fqn(Mat4::class) to Type.Float4x4,
-        // Samplers
-        fqn(Sampler::class)              to Type.Sampler(0, 0),
-        fqn(SamplerShadow::class)        to Type.SamplerShadow(0, 0),
-        // Textures
-        fqn(Texture2D::class)            to Type.Texture2(Type.Float4, 0, 0),
-        fqn(Texture2DInt::class)         to Type.Texture2(Type.Int4,   0, 0),
-        fqn(Texture2DUInt::class)        to Type.Texture2(Type.UInt4,  0, 0),
-        fqn(Texture3D::class)            to Type.Texture3(Type.Float4, 0, 0),
-        fqn(Texture2DArray::class)       to Type.Texture2Array(Type.Float4,  0, 0),
-        fqn(TextureCube::class)          to Type.TextureCube(Type.Float4,    0, 0),
-        fqn(TextureCubeArray::class)     to Type.TextureCubeArray(Type.Float4, 0, 0),
-        fqn(Texture2DMultisample::class) to Type.TextureMultisample(Type.Float4, 0, 0),
-    )
+    val location = FqName(fqn(KslLocation::class))
+    val array = FqName(fqn(KslArray::class))
+    val shader = FqName(fqn(KslShader::class))
+    val shaderInput = FqName(fqn(KslInput::class))
+    val shaderOutput = FqName(fqn(KslOutput::class))
+    val shaderStruct = FqName(fqn(KslStruct::class))
+    val uniformBuffer = FqName(fqn(KslUniformBuffer::class))
+    val storageBuffer = FqName(fqn(KslStorageBuffer::class))
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
-    fun map(irField: IrField): Type {
-        val fqn = irField.type.classOrNull?.owner?.fqNameWhenAvailable?.asString()
+    fun map(irField: IrField): KslType {
+        val fqn = irField.type.fqn()
         val group = irField.getField("group", 0)
         val binding = irField.getField("binding", 0)
         return when (fqn) {
             // Samplers
-            fqn(Sampler::class) -> Type.Sampler(group, binding)
-            fqn(SamplerShadow::class) -> Type.SamplerShadow(group, binding)
+            fqn(Sampler::class) -> KslType.Sampler(group, binding)
+            fqn(SamplerShadow::class) -> KslType.SamplerShadow(group, binding)
             // Textures
-            fqn(Texture2D::class) -> Type.Texture2(Type.Float, group, binding)
-            fqn(Texture2DInt::class) -> Type.Texture2(Type.Int, group, binding)
-            fqn(Texture2DUInt::class) -> Type.Texture2(Type.UInt, group, binding)
-            fqn(Texture3D::class) -> Type.Texture3(Type.Float, group, binding)
-            fqn(Texture2DArray::class) -> Type.Texture2Array(Type.Float, group, binding)
-            fqn(TextureCube::class) -> Type.TextureCube(Type.Float, group, binding)
-            fqn(TextureCubeArray::class) -> Type.TextureCubeArray(Type.Float, group, binding)
-            fqn(Texture2DMultisample::class) -> Type.TextureMultisample(Type.Float, group, binding)
-            else -> {
-                KslLogger.f("Unsupported shader type: ${irField.type.render()}")
-            }
+            fqn(Texture2D::class) -> KslType.Texture2(KslType.Float, group, binding)
+            fqn(Texture2DInt::class) -> KslType.Texture2(KslType.Int, group, binding)
+            fqn(Texture2DUInt::class) -> KslType.Texture2(KslType.UInt, group, binding)
+            fqn(Texture3D::class) -> KslType.Texture3(KslType.Float, group, binding)
+            fqn(Texture2DArray::class) -> KslType.Texture2Array(KslType.Float, group, binding)
+            fqn(TextureCube::class) -> KslType.TextureCube(KslType.Float, group, binding)
+            fqn(TextureCubeArray::class) -> KslType.TextureCubeArray(KslType.Float, group, binding)
+            fqn(Texture2DMultisample::class) -> KslType.TextureMultisample(KslType.Float, group, binding)
+            else -> map(irField.type)
         }
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
-    fun map(irType: IrType): Type {
-        if (irType.isFloat() || irType.isDouble()) return Type.Float
-        if (irType.isInt() || irType.isLong())     return Type.Int
-        if (irType.isUInt() || irType.isULong())   return Type.UInt
-        if (irType.isBoolean()) return Type.Boolean
-        if (irType.isUnit())    return Type.Void
+    fun map(irType: IrType): KslType {
+        val annotatedArray = irType.hasAnnotation(array)
 
-        val fqn = irType.classOrNull?.owner?.fqNameWhenAvailable?.asString()
+        when {
+            irType.isFloat() || irType.isDouble() -> return KslType.Float
+            irType.isInt() || irType.isLong() -> return KslType.Int
+            irType.isUInt() || irType.isULong() -> return KslType.UInt
+            irType.isBoolean() -> return KslType.Boolean
+            irType.isUnit() -> return KslType.Void
+            irType.isFloatArray() -> {
+                if (annotatedArray) {
+                    return KslType.ArraySized(KslType.Float, 0)
+                } else {
+                    KslLogger.e("FloatArray must be annotated with @KslArray(N) annotation.")
+                }
+            }
+            irType.isIntArray() -> {
+                if (annotatedArray) {
+                    return KslType.ArraySized(KslType.Int, 0)
+                } else {
+                    KslLogger.e("IntArray must be annotated with @KslArray(N) annotation.")
+                }
+            }
+            irType.isUIntArray() -> {
+                if (annotatedArray) {
+                    return KslType.ArraySized(KslType.UInt, 0)
+                } else {
+                    KslLogger.e("UIntArray must be annotated with @KslArray(N) annotation.")
+                }
+            }
+        }
+
+        val fqn = irType.fqn()
         val owner = irType.classOrNull?.owner
 
-        runtimeTypes[fqn]?.let { return it }
+        KslTypes.runtimeTypes[fqn]?.let { return it }
+
+        if (irType.isArray()) {
+            if (owner == null) KslLogger.e("Unsupported shader type: ${irType.render()}")
+            if (annotatedArray) {
+                return owner.toArray(irType)
+            } else {
+                KslLogger.e("$fqn must be annotated with @KslArray(N) annotation.")
+            }
+        }
 
         return when {
             owner?.hasAnnotation(shaderStruct) == true -> owner.toStruct()
-            owner?.hasAnnotation(shaderInput) == true -> owner.toStage(Type.Stage.Mode.Input)
-            owner?.hasAnnotation(shaderOutput) == true -> owner.toStage(Type.Stage.Mode.Output)
+            owner?.hasAnnotation(shaderInput) == true -> owner.toStage(KslType.Stage.Mode.Input)
+            owner?.hasAnnotation(shaderOutput) == true -> owner.toStage(KslType.Stage.Mode.Output)
             owner?.hasAnnotation(uniformBuffer) == true -> owner.toUniformBuffer()
             owner?.hasAnnotation(storageBuffer) == true -> owner.toStorageBuffer()
-            else -> {
-                KslLogger.f("Unsupported shader type: ${irType.render()}")
-            }
+            else -> KslLogger.e("Unsupported shader type: ${irType.render()}")
+        }
+    }
+
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    private fun IrType.fqn(): String? = classOrNull?.owner?.fqNameWhenAvailable?.asString()
+
+    private fun IrType.arrayElementType(): IrType? {
+        val simpleType = this as? IrSimpleType ?: return null
+        return (simpleType.arguments.firstOrNull() as? IrSimpleType)
+    }
+
+    @OptIn(UnsafeDuringIrConstructionAPI::class, DeprecatedForRemovalCompilerApi::class)
+    private fun IrClass.toArray(irType: IrType): KslType {
+        val size = getAnnotationValue(array, KslArray::size.name, KslArray.UNSIZED)
+        val elementType = mapArrayElementType(irType)
+        return if (size == KslArray.UNSIZED) {
+            KslType.ArrayUnsized(elementType)
+        } else {
+            KslType.ArraySized(elementType, size)
+        }
+    }
+
+    private fun mapArrayElementType(irType: IrType): KslType {
+        val elementType = irType.arrayElementType()
+            ?: KslLogger.e("Unsupported NULL array element shader type of ${irType.render()}")
+        val elementTypeName = elementType.fqn()
+        if (analyzer.isSupportedElementType(elementTypeName)) {
+            return map(elementType)
+        } else {
+            KslLogger.e("Unsupported array element shader type: ${elementType.render()}")
         }
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class, DeprecatedForRemovalCompilerApi::class)
     private fun IrClass.toStage(
-        mode: Type.Stage.Mode
-    ): Type.Stage {
+        mode: KslType.Stage.Mode
+    ): KslType.Stage {
         val fields = declarations
             .filterIsInstance<IrProperty>()
             .mapIndexed { i, prop ->
-                val location = prop.backingField.getAnnotationValue(location, Location::index.name, i)
-                Type.Stage.Field(prop.name.asString(), map(prop.getter!!.returnType), location)
+                val location = prop.backingField.getAnnotationValue(location, KslLocation::index.name, i)
+                KslType.Stage.Field(prop.name.asString(), map(prop.getter!!.returnType), location)
             }
-        return Type.Stage(name.asString(), fields.toTypedArray(), mode)
+        return KslType.Stage(name.asString(), fields.toTypedArray(), mode)
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
-    private fun IrClass.toStruct(): Type.Struct {
+    private fun IrClass.toStruct(): KslType.Struct {
         val fields = declarations
             .filterIsInstance<IrProperty>()
             .map {
-                Type.Struct.Field(it.name.asString(), map(it.getter!!.returnType))
+                KslType.Struct.Field(it.name.asString(), map(it.getter!!.returnType))
             }
-        return Type.Struct(name.asString(), fields.toTypedArray())
+        return KslType.Struct(name.asString(), fields.toTypedArray())
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class, DeprecatedForRemovalCompilerApi::class)
-    private fun IrClass.toUniformBuffer(): Type.UniformBuffer {
-        return Type.UniformBuffer(
+    private fun IrClass.toUniformBuffer(): KslType.UniformBuffer {
+        return KslType.UniformBuffer(
             toStruct(),
-            getAnnotationValue(uniformBuffer, UniformBuffer::group.name, 0),
-            getAnnotationValue(uniformBuffer, UniformBuffer::binding.name, 0),
+            getAnnotationValue(uniformBuffer, KslUniformBuffer::group.name, 0),
+            getAnnotationValue(uniformBuffer, KslUniformBuffer::binding.name, 0),
         )
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class, DeprecatedForRemovalCompilerApi::class)
-    private fun IrClass.toStorageBuffer(): Type.StorageBuffer {
-        return Type.StorageBuffer(
+    private fun IrClass.toStorageBuffer(): KslType.StorageBuffer {
+        return KslType.StorageBuffer(
             toStruct(),
-            getAnnotationValue(storageBuffer, StorageBuffer::group.name, 0),
-            getAnnotationValue(storageBuffer, StorageBuffer::binding.name, 0),
-            getAnnotationValue(storageBuffer, StorageBuffer::readOnly.name, false),
+            getAnnotationValue(storageBuffer, KslStorageBuffer::group.name, 0),
+            getAnnotationValue(storageBuffer, KslStorageBuffer::binding.name, 0),
+            getAnnotationValue(storageBuffer, KslStorageBuffer::readOnly.name, false),
         )
     }
+
+    private fun IrType.isUIntArray() = fqn() == fqn(UIntArray::class)
 }

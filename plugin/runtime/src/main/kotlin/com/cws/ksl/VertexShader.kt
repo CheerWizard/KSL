@@ -12,16 +12,16 @@ abstract class VertexShader<In, Out> {
     abstract fun main(input: In): Out
 }
 
-@ShaderInput
+@KslInput
 data class VertexInput(
-    @Location(0) val position: Float4,
-    @Location(1) val uv: Float2,
+    @KslLocation(0) val position: Float4,
+    @KslLocation(1) val uv: Float2,
 )
 
-@ShaderOutput
-@ShaderInput
+@KslOutput
+@KslInput
 data class VertexOutput(
-    @Location(0) val uv:          Float2,
-    @Location(1) val worldNormal: Float3,
-    @Location(2) val worldPos:    Float3,
+    @KslLocation(0) val uv:          Float2,
+    @KslLocation(1) val worldNormal: Float3,
+    @KslLocation(2) val worldPos:    Float3,
 )

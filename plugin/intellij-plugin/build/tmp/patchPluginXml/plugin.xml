@@ -10,8 +10,14 @@
     <supportsKotlinPluginMode supportsK2="true" supportsK1="true" />
   </extensions>
   <extensions defaultExtensionNs="com.intellij">
-    <localInspection language="kotlin" displayName="Kotlin Shading Language" groupName="KSL" enabledByDefault="true" level="WARNING" implementationClass="com.cws.ksl.intellij.KslInspection" />
+    <localInspection language="kotlin" displayName="Kotlin Shading Language" groupName="KSL" enabledByDefault="true" level="WARNING" implementationClass="com.cws.ksl.intellij.inspection.KslInspection" />
     <projectService serviceImplementation="com.cws.ksl.intellij.KslProjectService" client="all" preload="true" />
     <notificationGroup id="KSL" displayType="BALLOON" isLogByDefault="true" />
+    <toolWindow id="KSL" anchor="right" factoryClass="com.cws.ksl.intellij.ui.KslPreviewWindowFactory" icon="/icons/ksl_logo_grey.png" canCloseContents="false" />
+    <actions>
+      <action id="CreateKslAction" class="com.cws.ksl.intellij.templates.CreateKslAction" text="KSL Shader">
+        <add-to-group group-id="NewGroup" anchor="last" />
+      </action>
+    </actions>
   </extensions>
 </idea-plugin>

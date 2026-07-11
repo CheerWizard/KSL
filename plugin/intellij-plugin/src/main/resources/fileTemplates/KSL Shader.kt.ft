@@ -1,0 +1,8 @@
+import com.cws.ksl.*
+import com.cws.std.math.matrices.*
+import com.cws.std.math.operators.*
+import com.cws.std.math.vectors.*
+
+@KslShader
+class ${NAME} {
+}

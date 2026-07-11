@@ -6,6 +6,8 @@ import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector
+import org.jetbrains.kotlin.config.CommonConfigurationKeys
 
 @OptIn(ExperimentalCompilerApi::class)
 class KslCompilerPlugin : CompilerPluginRegistrar() {
@@ -19,6 +21,12 @@ class KslCompilerPlugin : CompilerPluginRegistrar() {
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
         KslCompilerConfig.getCliConfiguration(configuration, configs)
         KslLogger.logLevel = configs.logLevel
+        KslLogger.logWriter = KslCompilerLogWriter(
+            configuration.get(
+                CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY,
+                MessageCollector.NONE
+            )
+        )
         IrGenerationExtension.registerExtension(KslIrGenerationExtension(configs))
     }
 

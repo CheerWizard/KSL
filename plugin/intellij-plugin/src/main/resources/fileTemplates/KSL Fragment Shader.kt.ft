@@ -1,0 +1,23 @@
+import com.cws.ksl.*
+import com.cws.std.math.matrices.*
+import com.cws.std.math.operators.*
+import com.cws.std.math.vectors.*
+
+@KslInput
+data class ${NAME}FragmentInput(
+    @KslLocation(0) val position: Float4,
+)
+
+@KslOutput
+data class ${NAME}FragmentOutput(
+    @KslLocation(0) val color: Float4,
+)
+
+@KslShader
+class ${NAME} : FragmentShader<${NAME}FragmentInput, ${NAME}FragmentOutput>() {
+
+    override fun main(input: ${NAME}FragmentInput): ${NAME}FragmentOutput {
+        return ${NAME}FragmentOutput(color = input.position)
+    }
+
+}

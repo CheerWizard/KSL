@@ -38,11 +38,11 @@
         {
           "name": "core-0.1.0-SNAPSHOT.jar",
           "url": "core-0.1.0-SNAPSHOT.jar",
-          "size": 144411,
-          "sha512": "10511a37b5533a5f1fb793c1c0ba4d2c0b8618bce26ef00c18a70c319cfb26f9459e872d1585f707462ae3b6f4fdb1fe98df5fe6e3314d52060d572113ad5714",
-          "sha256": "fddfc6564fffbc5a80932c6c863ae2a80b8397f35386f690fcc4a8c86d703c99",
-          "sha1": "35a048b31fb38f265a7dd0a6a214b70be3aa7b44",
-          "md5": "a7e95c0bfa12199ba00a30e292010fd2"
+          "size": 167010,
+          "sha512": "7dcd9650d0a35b36bc69f2a6dbdca10d3be9ea0418c30f7d71155fd357089ae84200641d80aaad87cf829e446c261e2d4899649555f583559a36b977b98e3547",
+          "sha256": "d1d800bb0807e610673b14a9a054869c03554cf234250e1d80beb0c50f70bb3a",
+          "sha1": "270b64cbfabcccbe17804112e01414f5d2e330df",
+          "md5": "e9416378ce6b6ccd46bfe6b877896977"
         }
       ]
     },
@@ -121,11 +121,11 @@
         {
           "name": "core-0.1.0-SNAPSHOT.jar",
           "url": "core-0.1.0-SNAPSHOT.jar",
-          "size": 144411,
-          "sha512": "10511a37b5533a5f1fb793c1c0ba4d2c0b8618bce26ef00c18a70c319cfb26f9459e872d1585f707462ae3b6f4fdb1fe98df5fe6e3314d52060d572113ad5714",
-          "sha256": "fddfc6564fffbc5a80932c6c863ae2a80b8397f35386f690fcc4a8c86d703c99",
-          "sha1": "35a048b31fb38f265a7dd0a6a214b70be3aa7b44",
-          "md5": "a7e95c0bfa12199ba00a30e292010fd2"
+          "size": 167010,
+          "sha512": "7dcd9650d0a35b36bc69f2a6dbdca10d3be9ea0418c30f7d71155fd357089ae84200641d80aaad87cf829e446c261e2d4899649555f583559a36b977b98e3547",
+          "sha256": "d1d800bb0807e610673b14a9a054869c03554cf234250e1d80beb0c50f70bb3a",
+          "sha1": "270b64cbfabcccbe17804112e01414f5d2e330df",
+          "md5": "e9416378ce6b6ccd46bfe6b877896977"
         }
       ]
     }

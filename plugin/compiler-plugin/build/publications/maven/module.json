@@ -38,11 +38,11 @@
         {
           "name": "compiler-plugin-0.1.0-SNAPSHOT.jar",
           "url": "compiler-plugin-0.1.0-SNAPSHOT.jar",
-          "size": 71301,
-          "sha512": "4e611efd0aaae5715291e064b51fcb3c5105878a6f6e6b0ea3b6c0aaa8a4153b25563f0d668c0962880828eb9acdef597762bd0bb8f8e57458f4f25d2712236b",
-          "sha256": "04c761e18c69f7fd82ae1c8de500f13943404b27151bd062d77c34c5043bb62e",
-          "sha1": "872fbe8241b0651765d9d62be30de4fff6e059b1",
-          "md5": "2c3c41482d00b162e65891eb6ff5f478"
+          "size": 79258,
+          "sha512": "8ca5b0908d5056d92773ed1d97f3e3f110623c46c1034731658bb78ad707359fae8a75f3f02d7e2d368c9bcc43476d7ba267ed2ffb0d64c4fdcc34b5b68cba4f",
+          "sha256": "23e2dab2411c24682766b617df6b4ed7b5d7f9797ea407a91c1ebf4f02ab25d3",
+          "sha1": "543506fcfbe6f94fe28ce984a1b564385460ac6b",
+          "md5": "5489594009a9eb66062164817c1fd163"
         }
       ]
     },
@@ -84,11 +84,11 @@
         {
           "name": "compiler-plugin-0.1.0-SNAPSHOT.jar",
           "url": "compiler-plugin-0.1.0-SNAPSHOT.jar",
-          "size": 71301,
-          "sha512": "4e611efd0aaae5715291e064b51fcb3c5105878a6f6e6b0ea3b6c0aaa8a4153b25563f0d668c0962880828eb9acdef597762bd0bb8f8e57458f4f25d2712236b",
-          "sha256": "04c761e18c69f7fd82ae1c8de500f13943404b27151bd062d77c34c5043bb62e",
-          "sha1": "872fbe8241b0651765d9d62be30de4fff6e059b1",
-          "md5": "2c3c41482d00b162e65891eb6ff5f478"
+          "size": 79258,
+          "sha512": "8ca5b0908d5056d92773ed1d97f3e3f110623c46c1034731658bb78ad707359fae8a75f3f02d7e2d368c9bcc43476d7ba267ed2ffb0d64c4fdcc34b5b68cba4f",
+          "sha256": "23e2dab2411c24682766b617df6b4ed7b5d7f9797ea407a91c1ebf4f02ab25d3",
+          "sha1": "543506fcfbe6f94fe28ce984a1b564385460ac6b",
+          "md5": "5489594009a9eb66062164817c1fd163"
         }
       ]
     }

@@ -1,7 +1,10 @@
 package com.cws.ksl.core
 
+import com.cws.ksl.core.KslLogger.sourceLocation
+import com.cws.ksl.core.quickfix.KslQuickFix
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.jvm.Throws
 
 enum class KslLogLevel {
     NONE,
@@ -9,8 +12,7 @@ enum class KslLogLevel {
     INFO,
     DEBUG,
     WARNING,
-    ERROR,
-    FATAL;
+    ERROR;
 
     override fun toString(): String {
         return when (this) {
@@ -20,7 +22,6 @@ enum class KslLogLevel {
             INFO -> "[INFO]"
             WARNING -> "[WARNING]"
             ERROR -> "[ERROR]"
-            FATAL -> "[FATAL]"
         }
     }
 
@@ -29,15 +30,16 @@ enum class KslLogLevel {
             NONE, VERBOSE -> "\u001B[0m"
             DEBUG, INFO -> "\u001B[32m"
             WARNING -> "\u001B[33m"
-            ERROR, FATAL -> "\u001B[31m"
+            ERROR -> "\u001B[31m"
         }
     }
 }
 
 data class KslSourceLocation(
-    val file: String,
-    val line: Int,
-    val column: Int,
+    var path: String,
+    var file: String,
+    var line: Int,
+    var column: Int,
 ) {
     override fun toString() = "$file:$line:$column"
 }
@@ -57,33 +59,27 @@ object KslTimeFormatter {
 
 }
 
-class ShaderCompileException(message: String) : Exception(message)
+interface KslLogWriter {
+    fun write(
+        logLevel: KslLogLevel,
+        tag: String,
+        message: String,
+        exception: Throwable? = null,
+        showStackTrace: Boolean = false,
+        quickFixes: List<KslQuickFix> = emptyList(),
+    )
+}
 
-object KslLogger {
+class DefaultKslLogWriter : KslLogWriter {
 
-    private const val TAG = "KSL"
-
-    var logLevel = KslLogLevel.VERBOSE
-    var sourceLocation: KslSourceLocation? = null
-    var showStackTrace = false
-
-    fun v(message: String) = log(KslLogLevel.VERBOSE, TAG, message)
-    fun i(message: String) = log(KslLogLevel.INFO, TAG, message)
-    fun d(message: String) = log(KslLogLevel.DEBUG, TAG, message)
-    fun w(message: String, exception: Throwable? = null) = log(KslLogLevel.WARNING, TAG, message, exception)
-    fun e(message: String, exception: Throwable? = null) = log(KslLogLevel.ERROR, TAG, message, exception)
-    @Throws(ShaderCompileException::class)
-    fun f(message: String, exception: Throwable? = null): Nothing {
-        log(KslLogLevel.FATAL, TAG, message, exception)
-        if (showStackTrace) {
-            ShaderCompileException(message).printStackTrace()
-        }
-        throw ShaderCompileException(message)
-    }
-
-    fun log(logLevel: KslLogLevel, tag: String, message: String, exception: Throwable? = null) {
-        if (logLevel < this.logLevel || this.logLevel == KslLogLevel.NONE) return
-
+    override fun write(
+        logLevel: KslLogLevel,
+        tag: String,
+        message: String,
+        exception: Throwable?,
+        showStackTrace: Boolean,
+        quickFixes: List<KslQuickFix>,
+    ) {
         val log = createLog(logLevel, tag, message)
 
         if (logLevel.ordinal >= KslLogLevel.ERROR.ordinal) {
@@ -92,14 +88,7 @@ object KslLogger {
             println("${logLevel.toColorCode()}$log")
         }
 
-        if (logLevel == KslLogLevel.FATAL) {
-            if (showStackTrace) {
-                ShaderCompileException(message).printStackTrace()
-            }
-            throw ShaderCompileException(message)
-        }
-
-        if (showStackTrace) {
+        if (KslLogger.showStackTrace) {
             exception?.printStackTrace()
         }
     }
@@ -124,6 +113,49 @@ object KslLogger {
             }
             append(log.message)
         }
+    }
+
+}
+
+class KslException : Exception()
+
+object KslLogger {
+
+    private const val TAG = "KSL"
+
+    var logLevel = KslLogLevel.VERBOSE
+    var sourceLocation: KslSourceLocation? = null
+    var logWriter: KslLogWriter = DefaultKslLogWriter()
+    var showStackTrace = false
+
+    fun v(message: String) = log(KslLogLevel.VERBOSE, TAG, message)
+    fun i(message: String) = log(KslLogLevel.INFO, TAG, message)
+    fun d(message: String) = log(KslLogLevel.DEBUG, TAG, message)
+    fun w(
+        message: String,
+        exception: Throwable? = null,
+        quickFixes: List<KslQuickFix> = emptyList()
+    ) = log(KslLogLevel.WARNING, TAG, message, exception, quickFixes = quickFixes)
+
+    @Throws(KslException::class)
+    fun e(
+        message: String,
+        exception: Throwable? = null,
+        quickFixes: List<KslQuickFix> = emptyList(),
+    ): Nothing {
+        log(KslLogLevel.ERROR, TAG, message, exception, quickFixes = quickFixes)
+        throw KslException()
+    }
+
+    fun log(
+        logLevel: KslLogLevel,
+        tag: String,
+        message: String,
+        exception: Throwable? = null,
+        quickFixes: List<KslQuickFix> = emptyList()
+    ) {
+        if (logLevel < this.logLevel || this.logLevel == KslLogLevel.NONE) return
+        logWriter.write(logLevel, tag, message, exception, showStackTrace, quickFixes)
     }
 
 }
